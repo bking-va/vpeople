@@ -30,6 +30,7 @@ import {
 import { filtersForAudit, MIN_ROLE_QUERY_LENGTH, normalizeRoleQuery } from "./filters";
 import { formatDistance } from "./distance";
 import { geocodeLocation, loadGeocodeIndexes } from "./geocode";
+import { selectInChunks } from "./in-chunks";
 import { toTsQueryInput } from "./lexical";
 import {
   applyProximity,
@@ -288,23 +289,27 @@ async function loadEmployees(
   });
   if (allowed.length === 0) return [];
   const ids = allowed.map((row) => row.id);
-  const education = await db
-    .select({
-      employeeId: employeeEducation.employeeId,
-      institution: employeeEducation.institution,
-      degree: employeeEducation.degree,
-      fieldOfStudy: employeeEducation.fieldOfStudy,
-    })
-    .from(employeeEducation)
-    .where(inArray(employeeEducation.employeeId, ids));
-  const history = await db
-    .select({
-      employeeId: jobHistory.employeeId,
-      jobTitle: jobHistory.jobTitle,
-      effectiveDate: jobHistory.effectiveDate,
-    })
-    .from(jobHistory)
-    .where(inArray(jobHistory.employeeId, ids));
+  const education = await selectInChunks(ids, async (chunk) =>
+    db
+      .select({
+        employeeId: employeeEducation.employeeId,
+        institution: employeeEducation.institution,
+        degree: employeeEducation.degree,
+        fieldOfStudy: employeeEducation.fieldOfStudy,
+      })
+      .from(employeeEducation)
+      .where(inArray(employeeEducation.employeeId, chunk))
+  );
+  const history = await selectInChunks(ids, async (chunk) =>
+    db
+      .select({
+        employeeId: jobHistory.employeeId,
+        jobTitle: jobHistory.jobTitle,
+        effectiveDate: jobHistory.effectiveDate,
+      })
+      .from(jobHistory)
+      .where(inArray(jobHistory.employeeId, chunk))
+  );
 
   const eduBy = groupBy(education, (r) => r.employeeId);
   const histBy = groupBy(history, (r) => r.employeeId);
@@ -395,14 +400,16 @@ async function loadApplicants(
   });
   if (allowed.length === 0) return [];
   const ids = allowed.map((row) => row.id);
-  const answers = await db
-    .select({
-      candidateId: candidateApplicationAnswers.candidateId,
-      question: candidateApplicationAnswers.question,
-      answer: candidateApplicationAnswers.answer,
-    })
-    .from(candidateApplicationAnswers)
-    .where(inArray(candidateApplicationAnswers.candidateId, ids));
+  const answers = await selectInChunks(ids, async (chunk) =>
+    db
+      .select({
+        candidateId: candidateApplicationAnswers.candidateId,
+        question: candidateApplicationAnswers.question,
+        answer: candidateApplicationAnswers.answer,
+      })
+      .from(candidateApplicationAnswers)
+      .where(inArray(candidateApplicationAnswers.candidateId, chunk))
+  );
   const ansBy = groupBy(answers, (r) => r.candidateId);
 
   return allowed.map((row) => {
@@ -522,14 +529,16 @@ async function applyCachedResumeSummaries<T extends MatchPerson>(people: T[]): P
     ),
   ];
   if (hashes.length === 0) return people;
-  const rows = await db
-    .select({
-      contentHash: resumeSummaries.contentHash,
-      summaryJson: resumeSummaries.summaryJson,
-      extractedText: resumeSummaries.extractedText,
-    })
-    .from(resumeSummaries)
-    .where(inArray(resumeSummaries.contentHash, hashes));
+  const rows = await selectInChunks(hashes, async (chunk) =>
+    db
+      .select({
+        contentHash: resumeSummaries.contentHash,
+        summaryJson: resumeSummaries.summaryJson,
+        extractedText: resumeSummaries.extractedText,
+      })
+      .from(resumeSummaries)
+      .where(inArray(resumeSummaries.contentHash, chunk))
+  );
   const byHash = new Map(rows.map((row) => [row.contentHash, row]));
   return people.map((person) => {
     if (!person.resumeContentHash) return person;
