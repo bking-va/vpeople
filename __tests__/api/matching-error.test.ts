@@ -66,21 +66,22 @@ describe("candidate matching POST errors", () => {
   test("returns 500 JSON when matching throws, without leaking applicant data", async () => {
     jest.mocked(runCandidateMatch).mockRejectedValue(
       new Error(
-        'Failed query: select "candidate_id", "question", "answer" from "candidate_application_answers" where "candidate_id" in ($1, $2)'
+        'Failed query: select "candidate_id", "question", "answer" from "candidate_application_answers" where "candidate_id" in ($1, $2)\nparams: 101,102'
       )
     );
     const spy = jest.spyOn(console, "error").mockImplementation(() => undefined);
 
     const res = await POST(req());
     const body = await res.json();
+    const logged = spy.mock.calls.flat().map(String).join(" ");
 
     expect(res.status).toBe(500);
     expect(body).toEqual({ error: "Matching failed. Please try again." });
-    expect(JSON.stringify(body)).not.toMatch(/candidate_application_answers/);
-    expect(spy).toHaveBeenCalledWith(
-      "candidate match failed:",
-      expect.stringContaining("Failed query:")
-    );
+    expect(JSON.stringify(body)).not.toMatch(/101|102|candidate_application_answers|params:/);
+    expect(logged).toContain("Failed query:");
+    expect(logged).not.toContain("params:");
+    expect(logged).not.toContain("101");
+    expect(logged).not.toContain("102");
     spy.mockRestore();
   });
 });

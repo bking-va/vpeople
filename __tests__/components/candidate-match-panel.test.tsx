@@ -34,6 +34,22 @@ describe("CandidateMatchPanel errors", () => {
     expect(screen.queryByText(/unexpected end of json/i)).toBeNull();
   });
 
+  test("shows a real error when the match API returns JSON null", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      text: async () => "null",
+    }) as unknown as typeof fetch;
+
+    render(<CandidateMatchPanel mode="ad-hoc" defaultRoleQuery="Senior TypeScript engineer" />);
+    fireEvent.click(screen.getByRole("button", { name: /find candidates/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("null")).toBeTruthy();
+    });
+    expect(screen.queryByText(/cannot read properties/i)).toBeNull();
+  });
+
   test("shows the raw body when the match API returns non-JSON text", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,

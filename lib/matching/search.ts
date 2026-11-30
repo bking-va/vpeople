@@ -289,7 +289,7 @@ async function loadEmployees(
   });
   if (allowed.length === 0) return [];
   const ids = allowed.map((row) => row.id);
-  const education = await selectInChunks(ids, async (chunk) =>
+  const education = await selectInChunks(ids, (chunk) =>
     db
       .select({
         employeeId: employeeEducation.employeeId,
@@ -300,7 +300,7 @@ async function loadEmployees(
       .from(employeeEducation)
       .where(inArray(employeeEducation.employeeId, chunk))
   );
-  const history = await selectInChunks(ids, async (chunk) =>
+  const history = await selectInChunks(ids, (chunk) =>
     db
       .select({
         employeeId: jobHistory.employeeId,
@@ -400,7 +400,7 @@ async function loadApplicants(
   });
   if (allowed.length === 0) return [];
   const ids = allowed.map((row) => row.id);
-  const answers = await selectInChunks(ids, async (chunk) =>
+  const answers = await selectInChunks(ids, (chunk) =>
     db
       .select({
         candidateId: candidateApplicationAnswers.candidateId,
@@ -529,7 +529,7 @@ async function applyCachedResumeSummaries<T extends MatchPerson>(people: T[]): P
     ),
   ];
   if (hashes.length === 0) return people;
-  const rows = await selectInChunks(hashes, async (chunk) =>
+  const rows = await selectInChunks(hashes, (chunk) =>
     db
       .select({
         contentHash: resumeSummaries.contentHash,

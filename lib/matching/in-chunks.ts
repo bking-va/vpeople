@@ -3,7 +3,7 @@ export const IN_ARRAY_CHUNK_SIZE = 5_000;
 
 export async function selectInChunks<TId, TRow>(
   ids: readonly TId[],
-  query: (chunk: TId[]) => Promise<readonly TRow[]> | readonly TRow[]
+  query: (chunk: TId[]) => PromiseLike<readonly TRow[]> | readonly TRow[]
 ): Promise<TRow[]> {
   if (ids.length === 0) return [];
   const rows: TRow[] = [];

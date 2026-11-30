@@ -79,7 +79,11 @@ export function CandidateMatchPanel({
         usage?: unknown;
       } = {};
       try {
-        data = text ? (JSON.parse(text) as typeof data) : {};
+        const parsed: unknown = text ? JSON.parse(text) : {};
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("not an object");
+        }
+        data = parsed as typeof data;
       } catch {
         throw new Error(text.trim() || "Matching failed");
       }

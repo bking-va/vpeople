@@ -38,4 +38,18 @@ describe("selectInChunks", () => {
     await expect(selectInChunks([], query)).resolves.toEqual([]);
     expect(query).not.toHaveBeenCalled();
   });
+
+  test("awaits thenable query builders the way drizzle select chains work", async () => {
+    const ids = Array.from({ length: 5_001 }, (_, i) => i + 1);
+    const query = jest.fn((chunk: number[]): PromiseLike<{ id: number }[]> => ({
+      then(resolve, reject) {
+        return Promise.resolve(chunk.map((id) => ({ id }))).then(resolve, reject);
+      },
+    }));
+    const rows = await selectInChunks(ids, query);
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls[0][0]).toHaveLength(5_000);
+    expect(query.mock.calls[1][0]).toHaveLength(1);
+    expect(rows).toHaveLength(5_001);
+  });
 });

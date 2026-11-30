@@ -90,13 +90,17 @@ export async function POST(request: NextRequest) {
       results: result.result.results.map(presentableMatch),
     });
   } catch (error) {
-    console.error(
-      "candidate match failed:",
-      error instanceof Error ? error.message : "unknown"
-    );
+    console.error("candidate match failed:", loggableMatchError(error));
     return NextResponse.json(
       { error: "Matching failed. Please try again." },
       { status: 500 }
     );
   }
+}
+
+/** First line of the error only — never Drizzle bind params or applicant rows. */
+function loggableMatchError(error: unknown): string {
+  if (!(error instanceof Error) || !error.message) return "unknown";
+  const firstLine = error.message.split(/\r?\n/, 1)[0]?.trim();
+  return firstLine || error.name || "unknown";
 }
