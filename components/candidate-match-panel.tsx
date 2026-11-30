@@ -71,11 +71,34 @@ export function CandidateMatchPanel({
           saveFiltersToJob: canSaveJobSettings && saveFiltersToJob,
         }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Matching failed");
-      setAdvisory(data.advisory || MATCHING_ADVISORY);
-      setResults(data.results || []);
-      setUsage(data.usage || null);
+      const text = await response.text();
+      let data: {
+        error?: unknown;
+        advisory?: unknown;
+        results?: unknown;
+        usage?: unknown;
+      } = {};
+      try {
+        const parsed: unknown = text ? JSON.parse(text) : {};
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("not an object");
+        }
+        data = parsed as typeof data;
+      } catch {
+        throw new Error(text.trim() || "Matching failed");
+      }
+      if (!response.ok) {
+        throw new Error(
+          typeof data.error === "string" && data.error ? data.error : "Matching failed"
+        );
+      }
+      setAdvisory(typeof data.advisory === "string" ? data.advisory : MATCHING_ADVISORY);
+      setResults(Array.isArray(data.results) ? (data.results as MatchRow[]) : []);
+      setUsage(
+        data.usage && typeof data.usage === "object"
+          ? (data.usage as { promptTokens: number; completionTokens: number })
+          : null
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Matching failed");
     } finally {
