@@ -45,13 +45,13 @@ Full feature parity with Vendasta's BambooHR Core plan plus Time & Attendance an
   - [x] Custom field editing (permission-aware) ✅ Done
   - [x] Seeded: T-Shirt Size (select) ✅ Done
   - [x] Seeded: Dietary Preferences (textarea) ✅ Done
-  - [ ] Meal Preference-Chennai (can add via Settings)
-  - [ ] Social House (can add via Settings)
-  - [ ] VendastaID (can add via Settings)
-  - [ ] GitHub (can add via Settings)
-  - [ ] Google ID (can add via Settings)
+  - [x] Meal Preference-Chennai / Chennai HQ meal preference (seeded definition, no invented values)
+  - [x] Social House (seeded definition, no invented values)
+  - [x] VendastaID / Vendasta ID (seeded definition, no invented values)
+  - [x] GitHub (seeded definition, no invented values)
+  - [x] Google ID (seeded definition, no invented values)
   - [ ] Alternate emails (can add via Settings)
-  - [ ] Languages (can add via Settings)
+  - [x] Secondary languages (seeded definition, no invented values)
   - [ ] Disabilities (can add via Settings)
 - [x] Address fields ✅ Done (street, city, province, postal, country on personal tab)
 - [x] Contact information ✅ Done (work/mobile/home phone, personal email)
@@ -64,7 +64,7 @@ Full feature parity with Vendasta's BambooHR Core plan plus Time & Attendance an
 - [ ] Pay Group
 - [x] Job Type/Level/Family
 - [ ] Acquisition source
-- [ ] SOC II scope flag
+- [x] SOC II scope flag (Yesware) — custom field definition seeded; no invented values
 
 ### Job Effective-Dated Tables
 - [x] Employment Status history (in Job History table)

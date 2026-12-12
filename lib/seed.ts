@@ -5,6 +5,7 @@ import { runMigrations } from "./migrate";
 import { DEFAULT_TERMINATION_REASONS } from "./roe";
 import { SEEDED_LETTER_TEMPLATES } from "./letter-merge";
 import { terminateEmployee, rehireEmployee } from "./lifecycle";
+import { seedPeopleOpsCustomFields } from "./seed-people-ops-custom-fields";
 
 const VENDASTA_DOMAIN = "vendasta.com";
 
@@ -1956,6 +1957,8 @@ export async function runSeed(options: { reset?: boolean } = {}) {
   }
 
   console.log("Creating custom fields...");
+  await seedPeopleOpsCustomFields();
+
 
   const customFieldsData = [
     {
