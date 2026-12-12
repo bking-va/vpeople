@@ -1,4 +1,4 @@
-import { eq, ilike, or } from "drizzle-orm";
+import { and, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   candidates,
@@ -9,12 +9,16 @@ import {
 } from "@/lib/db/schema";
 import {
   canViewIssuedLetterBody,
-  canViewPrivateDocuments,
   isFullAdmin,
+  VENDASTA_WORK_EMAIL_DOMAIN,
   visibleDirectoryEmail,
   type AccessLevel,
 } from "@/lib/authz";
 import { hiringAccessForEmail } from "@/lib/hiring-access";
+import {
+  applicantJobIdsVisibleToMatcher,
+  matchingActorForEmail,
+} from "@/lib/matching/access";
 import {
   employeeInScope,
   scopedEmployeeIds,
@@ -24,6 +28,8 @@ import { getUserPermissionsByEmployeeId } from "@/lib/permissions";
 import {
   SEARCH_LIMIT_PER_TYPE,
   SEARCH_MIN_QUERY_LENGTH,
+  candidatesVisibleInSearch,
+  documentMetadataSearchable,
   normalizeSearchQuery,
   personSearchTitle,
   rankHits,
@@ -61,7 +67,7 @@ export async function runGlobalSearch(opts: {
     searchOpenings(pattern, flags.canSearchCandidates),
     searchDocuments(pattern, allowed, opts.viewer),
     flags.canSearchCandidates
-      ? searchCandidates(pattern)
+      ? searchCandidates(pattern, opts.viewer.email)
       : Promise.resolve([] as SearchHit[]),
   ]);
 
@@ -107,7 +113,13 @@ async function searchPeople(
         ilike(employees.firstName, pattern),
         ilike(employees.lastName, pattern),
         ilike(employees.preferredName, pattern),
-        ilike(employees.email, pattern),
+        and(
+          ilike(employees.email, pattern),
+          or(
+            sql`lower(split_part(${employees.email}, '@', 2)) = ${VENDASTA_WORK_EMAIL_DOMAIN}`,
+            eq(employees.id, viewerId)
+          )
+        ),
         ilike(employees.jobTitle, pattern),
         ilike(employees.employeeNumber, pattern)
       )
@@ -166,12 +178,17 @@ async function searchOpenings(
   });
 }
 
-async function searchCandidates(pattern: string): Promise<SearchHit[]> {
+async function searchCandidates(pattern: string, viewerEmail: string): Promise<SearchHit[]> {
+  const actor = await matchingActorForEmail(viewerEmail);
+  if (!actor?.allowed) return [];
+  const visible = await applicantJobIdsVisibleToMatcher(actor);
+
   const rows = await db
     .select({
       id: candidates.id,
       firstName: candidates.firstName,
       lastName: candidates.lastName,
+      jobOpeningId: candidates.jobOpeningId,
       jobTitle: jobOpenings.title,
       stage: candidates.stage,
     })
@@ -184,15 +201,17 @@ async function searchCandidates(pattern: string): Promise<SearchHit[]> {
         ilike(jobOpenings.title, pattern)
       )
     )
-    .limit(SEARCH_LIMIT_PER_TYPE);
+    .limit(40);
 
-  return rows.map((row) => ({
-    type: "candidate" as const,
-    id: `candidate-${row.id}`,
-    title: `${row.firstName} ${row.lastName}`,
-    subtitle: [row.jobTitle, row.stage].filter(Boolean).join(" · ") || null,
-    href: `/hiring/candidates/${row.id}`,
-  }));
+  return candidatesVisibleInSearch(rows, visible)
+    .slice(0, SEARCH_LIMIT_PER_TYPE)
+    .map((row) => ({
+      type: "candidate" as const,
+      id: `candidate-${row.id}`,
+      title: `${row.firstName} ${row.lastName}`,
+      subtitle: [row.jobTitle, row.stage].filter(Boolean).join(" · ") || null,
+      href: `/hiring/candidates/${row.id}`,
+    }));
 }
 
 async function searchDocuments(
@@ -206,7 +225,6 @@ async function searchDocuments(
       title: documents.title,
       category: documents.category,
       employeeId: documents.employeeId,
-      restricted: documents.restricted,
       containsCompensation: documents.containsCompensation,
       employeeFirst: employees.firstName,
       employeeLast: employees.lastName,
@@ -221,8 +239,7 @@ async function searchDocuments(
       if (!employeeInScope(row.employeeId, allowed)) return false;
       const isSelf = row.employeeId === viewer.employeeId;
       if (
-        row.restricted &&
-        !canViewPrivateDocuments({
+        !documentMetadataSearchable({
           isViewingSelf: isSelf,
           canManageUsers: Boolean(viewer.canManageUsers),
           accessLevel: viewer.accessLevel,

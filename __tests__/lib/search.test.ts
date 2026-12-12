@@ -1,7 +1,10 @@
 import {
   NAV_COMMANDS,
+  candidatesVisibleInSearch,
   commandMatchesQuery,
+  documentMetadataSearchable,
   normalizeSearchQuery,
+  personEmailIsSearchable,
   personSearchTitle,
   rankHits,
   scoreMatch,
@@ -78,6 +81,50 @@ describe("command visibility", () => {
     for (const command of NAV_COMMANDS) {
       expect(command.href.startsWith("/")).toBe(true);
     }
+  });
+
+  test("personal emails are not searchable except for self", () => {
+    expect(
+      personEmailIsSearchable("ada@example.test", { isSelf: false })
+    ).toBe(false);
+    expect(personEmailIsSearchable("ada@example.test", { isSelf: true })).toBe(true);
+    expect(
+      personEmailIsSearchable("ada@vendasta.com", { isSelf: false })
+    ).toBe(true);
+  });
+
+  test("document search uses the same gate as the profile Documents tab", () => {
+    expect(
+      documentMetadataSearchable({
+        isViewingSelf: false,
+        canManageUsers: false,
+        accessLevel: "employee",
+      })
+    ).toBe(false);
+    expect(
+      documentMetadataSearchable({
+        isViewingSelf: false,
+        canManageUsers: false,
+        accessLevel: "global_view",
+      })
+    ).toBe(false);
+    expect(
+      documentMetadataSearchable({
+        isViewingSelf: true,
+        canManageUsers: false,
+        accessLevel: "employee",
+      })
+    ).toBe(true);
+  });
+
+  test("hiring leads only see candidates on their own openings", () => {
+    const rows = [
+      { id: 1, jobOpeningId: 10 },
+      { id: 2, jobOpeningId: 20 },
+      { id: 3, jobOpeningId: null },
+    ];
+    expect(candidatesVisibleInSearch(rows, new Set([10])).map((row) => row.id)).toEqual([1]);
+    expect(candidatesVisibleInSearch(rows, "all").map((row) => row.id)).toEqual([1, 2, 3]);
   });
 
   test("keyword matching finds hiring from recruiting", () => {

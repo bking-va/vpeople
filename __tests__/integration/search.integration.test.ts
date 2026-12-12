@@ -110,6 +110,53 @@ describe("Global search ACL (Postgres)", () => {
     outsider = outRow;
     ids.employees.push(outsider.id);
 
+    const [hiddenRow] = await db
+      .insert(employees)
+      .values({
+        employeeNumber: `SRCH_HID_${runId}`,
+        firstName: "Search",
+        lastName: "Hiddenmail",
+        email: `hidden.mail.${runId}@example.test`,
+        hireDate: "2023-01-01",
+        employmentStatus: "full_time",
+        accessLevel: "employee",
+        jobTitle: "Coordinator",
+        managerId: admin.id,
+      })
+      .returning();
+    ids.employees.push(hiddenRow.id);
+
+    const [mgrRow] = await db
+      .insert(employees)
+      .values({
+        employeeNumber: `SRCH_MGR_${runId}`,
+        firstName: "Search",
+        lastName: "LineManager",
+        email: `search.mgr.${runId}@vendasta.com`,
+        hireDate: "2019-01-01",
+        employmentStatus: "full_time",
+        accessLevel: "employee",
+        jobTitle: "Engineering Manager",
+      })
+      .returning();
+    ids.employees.push(mgrRow.id);
+
+    const [reportRow] = await db
+      .insert(employees)
+      .values({
+        employeeNumber: `SRCH_RPT_${runId}`,
+        firstName: "Search",
+        lastName: "DirectReport",
+        email: `search.report.${runId}@vendasta.com`,
+        hireDate: "2024-01-01",
+        employmentStatus: "full_time",
+        accessLevel: "employee",
+        jobTitle: "Associate",
+        managerId: mgrRow.id,
+      })
+      .returning();
+    ids.employees.push(reportRow.id);
+
     const [openRow] = await db
       .insert(jobOpenings)
       .values({
@@ -148,6 +195,45 @@ describe("Global search ACL (Postgres)", () => {
       })
       .returning();
     ids.documents.push(docRow.id);
+
+    const [plainDoc] = await db
+      .insert(documents)
+      .values({
+        employeeId: reportRow.id,
+        title: `Search Handbook ${runId}`,
+        category: "other",
+        status: "completed",
+        containsCompensation: false,
+        restricted: false,
+        uploadedBy: admin.id,
+      })
+      .returning();
+    ids.documents.push(plainDoc.id);
+
+    const [otherOpening] = await db
+      .insert(jobOpenings)
+      .values({
+        title: `Search Other Opening ${runId}`,
+        employmentType: "full_time",
+        status: "open",
+        hiringLeadId: outsider.id,
+        description: "Synthetic opening owned by another lead",
+      })
+      .returning();
+    ids.openings.push(otherOpening.id);
+
+    const [otherCand] = await db
+      .insert(candidates)
+      .values({
+        jobOpeningId: otherOpening.id,
+        firstName: "Search",
+        lastName: `OtherCand${runId}`,
+        email: `search.othercand.${runId}@example.test`,
+        stage: "new",
+        source: "other",
+      })
+      .returning();
+    ids.candidates.push(otherCand.id);
   });
 
   afterAll(async () => {
@@ -218,6 +304,43 @@ describe("Global search ACL (Postgres)", () => {
       (row) => row.type === "document"
     );
     expect(docs).toEqual([]);
+  });
+
+  test("personal emails are not an oracle for other viewers", async () => {
+    session({ email: admin.email, employeeId: admin.id, role: "full_admin" });
+    const res = await searchGet(searchRequest(`hidden.mail.${runId}`));
+    const body = await res.json();
+    const people = (body.results as Array<{ type: string; href: string }>).filter(
+      (row) => row.type === "person"
+    );
+    expect(people.some((row) => row.href.startsWith("/people/"))).toBe(false);
+  });
+
+  test("managers cannot discover other employees' document titles", async () => {
+    const [mgr] = await db
+      .select({ id: employees.id, email: employees.email })
+      .from(employees)
+      .where(eq(employees.employeeNumber, `SRCH_MGR_${runId}`));
+    session({ email: mgr.email, employeeId: mgr.id, role: "employee" });
+    const res = await searchGet(searchRequest(`Search Handbook ${runId}`));
+    const body = await res.json();
+    const docs = (body.results as Array<{ type: string }>).filter((row) => row.type === "document");
+    expect(docs).toEqual([]);
+  });
+
+  test("a hiring lead cannot search candidates on another lead's opening", async () => {
+    session({ email: outsider.email, employeeId: outsider.id, role: "employee" });
+    const own = await searchGet(searchRequest(`OtherCand${runId}`));
+    const ownBody = await own.json();
+    expect(
+      (ownBody.results as Array<{ type: string }>).some((row) => row.type === "candidate")
+    ).toBe(true);
+
+    const other = await searchGet(searchRequest(`Candidate${runId}`));
+    const otherBody = await other.json();
+    expect(
+      (otherBody.results as Array<{ type: string }>).some((row) => row.type === "candidate")
+    ).toBe(false);
   });
 
   test("public careers listing is unchanged and has no applicant names", async () => {

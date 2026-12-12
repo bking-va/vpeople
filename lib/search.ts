@@ -1,3 +1,8 @@
+import {
+  canViewPrivateDocuments,
+  isVendastaWorkEmail,
+  type AccessLevel,
+} from "@/lib/authz";
 import { employeeDisplayName } from "@/lib/org-chart";
 
 export type SearchResultType =
@@ -321,3 +326,29 @@ export function rankHits(hits: SearchHit[], query: string): SearchHit[] {
 
 export const SEARCH_LIMIT_PER_TYPE = 8;
 export const SEARCH_MIN_QUERY_LENGTH = 2;
+
+/** Directory search may match an email only when it is already visible. */
+export function personEmailIsSearchable(
+  email: string | null | undefined,
+  opts: { isSelf: boolean }
+): boolean {
+  if (!email) return false;
+  return isVendastaWorkEmail(email) || opts.isSelf;
+}
+
+/** Same gate as the profile Documents tab: self, HR, or full admin. */
+export function documentMetadataSearchable(opts: {
+  isViewingSelf: boolean;
+  canManageUsers: boolean;
+  accessLevel: AccessLevel;
+}): boolean {
+  return canViewPrivateDocuments(opts);
+}
+
+export function candidatesVisibleInSearch<T extends { jobOpeningId: number | null }>(
+  rows: T[],
+  visible: Set<number> | "all"
+): T[] {
+  if (visible === "all") return rows;
+  return rows.filter((row) => row.jobOpeningId != null && visible.has(row.jobOpeningId));
+}
