@@ -3,11 +3,10 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
   employees,
-  employeeTasks,
-  taskTemplates,
   auditLogs,
   candidates,
 } from "@/lib/db/schema";
+import { instantiateChecklist } from "@/lib/checklists";
 import { recordEmploymentStatusChange } from "@/lib/employment-status";
 import { eq, sql } from "drizzle-orm";
 import { sanitizePersonNameFields, UNSAFE_PERSON_NAME_MESSAGE } from "@/lib/person-name";
@@ -196,37 +195,15 @@ export async function POST(request: NextRequest) {
         tx
       );
 
-      const templates = await tx
-        .select()
-        .from(taskTemplates)
-        .where(eq(taskTemplates.taskType, "onboarding"));
-
-      if (templates.length > 0) {
-        const hireDate = new Date(data.hireDate);
-        const tasksToCreate = templates.map((template) => {
-          let dueDate: Date | undefined;
-          if (template.dueDaysFromStart) {
-            dueDate = new Date(hireDate);
-            dueDate.setDate(dueDate.getDate() + template.dueDaysFromStart);
-          }
-
-          return {
-            employeeId: newEmployee.id,
-            templateId: template.id,
-            taskType: "onboarding" as const,
-            title: template.name,
-            description: template.description,
-            assignedToId:
-              template.assignedToRole === "manager" && newEmployee.managerId
-                ? newEmployee.managerId
-                : currentEmployee.id,
-            dueDate: dueDate ? dueDate.toISOString().split("T")[0] : null,
-            status: "pending" as const,
-          };
-        });
-
-        await tx.insert(employeeTasks).values(tasksToCreate);
-      }
+      await instantiateChecklist(
+        {
+          employeeId: newEmployee.id,
+          actorId: currentEmployee.id,
+          kind: "onboarding",
+          startDate: data.hireDate,
+        },
+        tx
+      );
 
       await tx.insert(auditLogs).values({
         employeeId: session.user.employeeId,

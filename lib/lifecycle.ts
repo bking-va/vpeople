@@ -1,14 +1,13 @@
 import { db } from "@/lib/db";
 import {
   employees,
-  employeeTasks,
-  taskTemplates,
   terminationReasons,
 } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { createAuditLog } from "@/lib/audit";
 import { recordEmploymentStatusChange, type EmploymentStatus } from "@/lib/employment-status";
 import { isCanadianRoeCode } from "@/lib/roe";
+import { instantiateChecklist, normalizeOffboardingKind } from "@/lib/checklists";
 
 type LifecycleExecutor = Pick<typeof db, "insert" | "update" | "select">;
 
@@ -78,36 +77,16 @@ export async function terminateEmployee(
     executor
   );
 
-  const templates = await executor
-    .select()
-    .from(taskTemplates)
-    .where(eq(taskTemplates.taskType, "offboarding"));
-
-  if (templates.length > 0) {
-    const termDate = new Date(opts.terminationDate);
-    const tasksToCreate = templates.map((template) => {
-      let dueDate: string | null = null;
-      if (template.dueDaysFromStart) {
-        const due = new Date(termDate);
-        due.setDate(due.getDate() + template.dueDaysFromStart);
-        dueDate = due.toISOString().split("T")[0];
-      }
-      return {
-        employeeId: opts.employeeId,
-        templateId: template.id,
-        taskType: "offboarding",
-        title: template.name,
-        description: template.description,
-        assignedToId:
-          template.assignedToRole === "manager" && employee.managerId
-            ? employee.managerId
-            : opts.actorId,
-        dueDate,
-        status: "pending" as const,
-      };
-    });
-    await executor.insert(employeeTasks).values(tasksToCreate);
-  }
+  await instantiateChecklist(
+    {
+      employeeId: opts.employeeId,
+      actorId: opts.actorId,
+      kind: "offboarding",
+      startDate: opts.terminationDate,
+      offboardingKind: normalizeOffboardingKind(opts.terminationType),
+    },
+    executor
+  );
 
   await createAuditLog({
     employeeId: opts.actorId,

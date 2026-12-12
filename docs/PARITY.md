@@ -89,8 +89,8 @@ Full feature parity with Vendasta's BambooHR Core plan plus Time & Attendance an
 - [x] Training (stub)
 - [x] Benefits (stub - policy number, member ID, dependents)
 - [x] Assets and company credit cards (stub)
-- [x] Onboarding (basic implementation exists)
-- [x] Offboarding (basic implementation exists)
+- [x] Onboarding (People Ops / Operations / IT / New hire tracks + People Ops board)
+- [x] Offboarding (region and type templates + People Ops board)
 
 ### Customization
 - [ ] Admin can add custom fields per tab
@@ -357,11 +357,11 @@ Full feature parity with Vendasta's BambooHR Core plan plus Time & Attendance an
   - [x] Audit logging
 - [x] Basic task templates ✅ Done (onboarding/offboarding types in task_templates)
 - [x] Due dates relative to hire/termination date ✅ Done (dueDaysFromStart calculation)
-- [ ] Task list templates by role - Partial (assignedToRole exists, needs expansion)
-  - [ ] Employee tasks
-  - [ ] Manager tasks
-  - [ ] People Ops tasks
-  - [ ] Operations tasks
+- [x] Task list templates by role (People Ops, Operations, IT, New hire; offboarding by region and type)
+  - [x] Employee tasks
+  - [x] Manager tasks
+  - [x] People Ops tasks
+  - [x] Operations tasks
 - [ ] New hire packet - Missing
 - [ ] Post-employment access control - Missing
 

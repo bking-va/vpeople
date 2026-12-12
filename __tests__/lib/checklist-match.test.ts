@@ -1,0 +1,80 @@
+import {
+  dueDateFromStart,
+  isPeopleOps,
+  normalizeOffboardingKind,
+  overdueOpenTasks,
+  regionFromCountry,
+  templateMatchesChecklist,
+} from "@/lib/checklist-match";
+import { PEOPLE_OPS_CHECKLIST_TEMPLATES } from "@/lib/checklist-templates";
+
+describe("checklist matching", () => {
+  test("covers four onboarding tracks and offboarding by region and type", () => {
+    const tracks = new Set(
+      PEOPLE_OPS_CHECKLIST_TEMPLATES.filter((row) => row.taskType === "onboarding").map(
+        (row) => row.track
+      )
+    );
+    expect([...tracks].sort()).toEqual(["it", "new_hire", "operations", "people_ops"]);
+    const kinds = new Set(
+      PEOPLE_OPS_CHECKLIST_TEMPLATES.filter((row) => row.offboardingKind).map(
+        (row) => row.offboardingKind
+      )
+    );
+    expect(kinds).toEqual(new Set(["voluntary", "involuntary", "other"]));
+    const regions = new Set(
+      PEOPLE_OPS_CHECKLIST_TEMPLATES.filter((row) => row.region).map((row) => row.region)
+    );
+    expect(regions.has("CA")).toBe(true);
+    expect(regions.has("IN")).toBe(true);
+    expect(regions.has("US")).toBe(true);
+  });
+
+  test("matches region-specific offboarding and skips other regions", () => {
+    const canadaRoe = {
+      taskType: "offboarding",
+      track: "people_ops" as const,
+      region: "CA",
+      offboardingKind: null,
+    };
+    expect(
+      templateMatchesChecklist(canadaRoe, {
+        kind: "offboarding",
+        region: "CA",
+        offboardingKind: "voluntary",
+      })
+    ).toBe(true);
+    expect(
+      templateMatchesChecklist(canadaRoe, {
+        kind: "offboarding",
+        region: "IN",
+        offboardingKind: "voluntary",
+      })
+    ).toBe(false);
+  });
+
+  test("maps countries and termination types without inventing employee data", () => {
+    expect(regionFromCountry("Canada")).toBe("CA");
+    expect(regionFromCountry("India")).toBe("IN");
+    expect(regionFromCountry("United States")).toBe("US");
+    expect(normalizeOffboardingKind("Voluntary")).toBe("voluntary");
+    expect(normalizeOffboardingKind("involuntary")).toBe("involuntary");
+    expect(normalizeOffboardingKind("mutual")).toBe("other");
+    expect(dueDateFromStart("2026-01-10", 5)).toBe("2026-01-15");
+    expect(
+      overdueOpenTasks(
+        [
+          { status: "pending", dueDate: "2026-01-01" },
+          { status: "completed", dueDate: "2026-01-01" },
+        ],
+        "2026-01-02"
+      )
+    ).toBe(1);
+  });
+
+  test("People Ops is full_admin or canManageUsers", () => {
+    expect(isPeopleOps({ accessLevel: "employee" })).toBe(false);
+    expect(isPeopleOps({ accessLevel: "full_admin" })).toBe(true);
+    expect(isPeopleOps({ accessLevel: "manager", canManageUsers: true })).toBe(true);
+  });
+});

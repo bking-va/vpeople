@@ -52,14 +52,22 @@ export default async function OnboardingPage() {
         <div>
           <h1 className="text-3xl font-bold">Onboarding</h1>
           <p className="text-muted-foreground">
-            Track new hire onboarding progress
+            Track new hire onboarding progress across People Ops, Operations, IT,
+            and New hire tracks
           </p>
         </div>
-        {isAdmin && (
-          <Button asChild>
-            <Link href="/onboarding/templates">Manage Templates</Link>
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {isAdmin && (
+            <Button asChild variant="outline">
+              <Link href="/ops/checklists">People Ops board</Link>
+            </Button>
+          )}
+          {isAdmin && (
+            <Button asChild>
+              <Link href="/onboarding/templates">Manage Templates</Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">

@@ -32,6 +32,9 @@ jobs:
       - name: Run People Ops custom field definition unit tests
         run: npm test -- --testPathPattern=people-ops-custom-fields.test
 
+      - name: Run checklist matching unit tests
+        run: npm test -- --testPathPattern=checklist-match.test
+
   test:
     runs-on: ubuntu-latest
 

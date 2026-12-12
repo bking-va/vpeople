@@ -1,0 +1,111 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  TRACK_LABELS,
+  type ChecklistBoardRow,
+  type ChecklistTrack,
+} from "@/lib/checklist-match";
+
+function trackLabel(track: string | null): string {
+  if (track && track in TRACK_LABELS) {
+    return TRACK_LABELS[track as ChecklistTrack];
+  }
+  return "Untracked";
+}
+
+export function ChecklistBoard({ rows }: { rows: ChecklistBoardRow[] }) {
+  const router = useRouter();
+  const [pending, setPending] = useState<number | null>(null);
+
+  const markDone = async (taskId: number) => {
+    setPending(taskId);
+    try {
+      const response = await fetch(`/api/tasks/${taskId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "completed" }),
+      });
+      if (!response.ok) {
+        throw new Error("Could not mark done");
+      }
+      router.refresh();
+    } catch {
+      alert("Could not mark the task done.");
+    } finally {
+      setPending(null);
+    }
+  };
+
+  if (rows.length === 0) {
+    return (
+      <p className="text-muted-foreground">
+        No active onboarding or offboarding checklists.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {rows.map((row) => (
+        <Card key={`${row.employeeId}-${row.kind}`}>
+          <CardHeader className="flex flex-row items-start justify-between space-y-0">
+            <div>
+              <CardTitle className="text-lg">
+                <Link href={`/people/${row.employeeId}`} className="hover:underline">
+                  {row.employeeName}
+                </Link>
+              </CardTitle>
+              <div className="flex flex-wrap gap-2 mt-2">
+                <Badge variant="outline">{row.kind}</Badge>
+                {row.region ? <Badge variant="secondary">{row.region}</Badge> : null}
+                {row.offboardingKind ? (
+                  <Badge variant="secondary">{row.offboardingKind}</Badge>
+                ) : null}
+                {row.overdue > 0 ? (
+                  <Badge variant="destructive">{row.overdue} overdue</Badge>
+                ) : null}
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {row.completed}/{row.total} · {row.percent}%
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {row.tasks.map((task) => (
+              <div
+                key={task.id}
+                className="flex items-center justify-between gap-3 border-b last:border-0 py-2"
+              >
+                <div>
+                  <p className="font-medium">{task.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {trackLabel(task.track)}
+                    {task.dueDate ? ` · due ${task.dueDate}` : ""}
+                  </p>
+                </div>
+                {task.status === "completed" ? (
+                  <Badge>Done</Badge>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={pending === task.id}
+                    onClick={() => markDone(task.id)}
+                  >
+                    Mark done
+                  </Button>
+                )}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}

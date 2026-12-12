@@ -6,6 +6,7 @@ import { DEFAULT_TERMINATION_REASONS } from "./roe";
 import { SEEDED_LETTER_TEMPLATES } from "./letter-merge";
 import { terminateEmployee, rehireEmployee } from "./lifecycle";
 import { seedPeopleOpsCustomFields } from "./seed-people-ops-custom-fields";
+import { seedChecklistTemplates } from "./seed-checklist-templates";
 
 const VENDASTA_DOMAIN = "vendasta.com";
 
@@ -1533,6 +1534,8 @@ export async function runSeed(options: { reset?: boolean } = {}) {
   if (templatesToInsert.length > 0) {
     await db.insert(schema.taskTemplates).values(templatesToInsert);
   }
+
+  await seedChecklistTemplates();
 
   const templates = await db
     .select()
