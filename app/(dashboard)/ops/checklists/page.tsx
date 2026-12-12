@@ -38,7 +38,8 @@ export default async function ChecklistBoardPage() {
   });
   const rows = redactChecklistBoardRows(
     await loadChecklistBoard(today),
-    canViewTermDetails
+    canViewTermDetails,
+    today
   );
 
   return (

@@ -155,27 +155,43 @@ export function offboardingKindForViewer(opts: {
 
 export function redactChecklistBoardRows(
   rows: ChecklistBoardRow[],
-  canViewTerminationDetails: boolean
+  canViewTerminationDetails: boolean,
+  today?: string
 ): ChecklistBoardRow[] {
-  return rows.map((row) => ({
-    ...row,
-    offboardingKind: offboardingKindForViewer({
-      offboardingKind: row.offboardingKind,
-      canViewTerminationDetails,
-    }),
-    tasks: row.tasks.map((task) => ({
-      ...task,
-      title: offboardingTaskDisplayTitle({
-        title: task.title,
-        offboardingKind: task.offboardingKind,
-        canViewTerminationDetails,
-      }),
+  return rows.map((row) => {
+    const tasks = row.tasks
+      .filter((task) =>
+        offboardingTaskVisibleOnProfile({
+          offboardingKind: task.offboardingKind,
+          canViewTerminationDetails,
+        })
+      )
+      .map((task) => ({
+        ...task,
+        title: offboardingTaskDisplayTitle({
+          title: task.title,
+          offboardingKind: task.offboardingKind,
+          canViewTerminationDetails,
+        }),
+        offboardingKind: offboardingKindForViewer({
+          offboardingKind: task.offboardingKind,
+          canViewTerminationDetails,
+        }),
+      }));
+    const progress = checklistProgress(tasks);
+    return {
+      ...row,
       offboardingKind: offboardingKindForViewer({
-        offboardingKind: task.offboardingKind,
+        offboardingKind: row.offboardingKind,
         canViewTerminationDetails,
       }),
-    })),
-  }));
+      total: progress.total,
+      completed: progress.completed,
+      percent: progress.percent,
+      overdue: today ? overdueOpenTasks(tasks, today) : progress.overdue,
+      tasks,
+    };
+  });
 }
 
 export function overdueOpenTasks(

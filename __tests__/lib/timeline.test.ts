@@ -2,9 +2,11 @@ import {
   compensationTimelineDetail,
   includeTimelineKind,
   mergeTimelineEvents,
+  visibleTimelineTaskEvents,
   type TimelineEvent,
 } from "@/lib/timeline-events";
 import { allowedInlineProfilePatch, canInlineEditProfile } from "@/lib/inline-profile";
+import { TYPE_SPECIFIC_OFFBOARDING_TITLE } from "@/lib/checklist-match";
 
 describe("timeline merge", () => {
   test("sorts by date descending and keeps kinds stable", () => {
@@ -42,6 +44,41 @@ describe("timeline merge", () => {
         canViewStatusHistory: false,
       })
     ).toBe(false);
+  });
+
+  test("type-specific offboarding tasks stay off timelines without termination access", () => {
+    const tasks = [
+      {
+        id: 1,
+        title: "Revoke accounts",
+        status: "pending",
+        dueDate: "2026-01-01",
+        createdAt: new Date("2025-12-01T00:00:00.000Z"),
+        offboardingKind: null,
+      },
+      {
+        id: 2,
+        title: "Involuntary access freeze",
+        status: "pending",
+        dueDate: "2026-01-01",
+        createdAt: new Date("2025-12-01T00:00:00.000Z"),
+        offboardingKind: "involuntary" as const,
+      },
+    ];
+    const hidden = visibleTimelineTaskEvents(tasks, false);
+    expect(hidden.map((event) => event.title)).toEqual(["Revoke accounts"]);
+    const visible = visibleTimelineTaskEvents(tasks, true);
+    expect(visible.map((event) => event.title)).toEqual([
+      "Revoke accounts",
+      "Involuntary access freeze",
+    ]);
+    expect(
+      visibleTimelineTaskEvents(
+        [{ ...tasks[1], title: "Involuntary access freeze" }],
+        false
+      )
+    ).toEqual([]);
+    expect(TYPE_SPECIFIC_OFFBOARDING_TITLE).toBe("Offboarding follow-up");
   });
 
   test("compensation detail is omitted without pay visibility", () => {

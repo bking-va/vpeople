@@ -38,6 +38,7 @@ describe("checklist matching", () => {
     expect(new Set(typeSpecific.map((row) => row.description))).toEqual(
       new Set(["Complete the offboarding follow-up in vPeople."])
     );
+    expect(new Set(typeSpecific.map((row) => row.dueDaysFromStart))).toEqual(new Set([1]));
     for (const row of PEOPLE_OPS_CHECKLIST_TEMPLATES) {
       expect(row.name).not.toMatch(/voluntary|involuntary|other-type/i);
     }
@@ -85,16 +86,42 @@ describe("checklist matching", () => {
           kind: "offboarding",
           region: "CA",
           offboardingKind: "involuntary",
-          total: 1,
-          completed: 0,
-          overdue: 0,
-          percent: 0,
-          tasks: [],
+          total: 2,
+          completed: 1,
+          overdue: 1,
+          percent: 50,
+          tasks: [
+            {
+              id: 1,
+              title: "Revoke accounts",
+              status: "completed",
+              dueDate: "2026-01-01",
+              track: "it",
+              assignedToId: 9,
+              offboardingKind: null,
+            },
+            {
+              id: 2,
+              title: "Involuntary access freeze",
+              status: "pending",
+              dueDate: "2026-01-01",
+              track: "people_ops",
+              assignedToId: 9,
+              offboardingKind: "involuntary",
+            },
+          ],
         },
       ],
-      false
+      false,
+      "2026-01-02"
     );
     expect(redacted[0].offboardingKind).toBeNull();
+    expect(redacted[0].tasks).toHaveLength(1);
+    expect(redacted[0].tasks[0].title).toBe("Revoke accounts");
+    expect(redacted[0].total).toBe(1);
+    expect(redacted[0].completed).toBe(1);
+    expect(redacted[0].overdue).toBe(0);
+    expect(redacted[0].percent).toBe(100);
     expect(
       new Set(
         PEOPLE_OPS_CHECKLIST_TEMPLATES.filter((row) => row.offboardingKind).map(

@@ -45,9 +45,9 @@ FROM (
     ('Canada ROE packet', 'offboarding', 'Complete ROE-related steps for a Canada leaver.', 'people_ops', 5, 14, 'people_ops', 'CA', NULL),
     ('India clearance', 'offboarding', 'Complete India HQ clearance notes in vPeople.', 'people_ops', 5, 15, 'people_ops', 'IN', NULL),
     ('US offboarding notes', 'offboarding', 'Complete US offboarding notes in vPeople.', 'people_ops', 5, 16, 'people_ops', 'US', NULL),
-    ('Voluntary knowledge transfer', 'offboarding', 'Ask the manager to record a handoff in vPeople.', 'manager', 3, 17, 'people_ops', NULL, 'voluntary'),
-    ('Involuntary access freeze', 'offboarding', 'Confirm access is frozen on the notice date.', 'it', 0, 18, 'people_ops', NULL, 'involuntary'),
-    ('Other-type offboarding notes', 'offboarding', 'Record the offboarding type notes on the profile.', 'people_ops', 2, 19, 'people_ops', NULL, 'other')
+    ('Offboarding follow-up', 'offboarding', 'Complete the offboarding follow-up in vPeople.', 'people_ops', 1, 17, 'people_ops', NULL, 'voluntary'),
+    ('Offboarding follow-up', 'offboarding', 'Complete the offboarding follow-up in vPeople.', 'people_ops', 1, 18, 'people_ops', NULL, 'involuntary'),
+    ('Offboarding follow-up', 'offboarding', 'Complete the offboarding follow-up in vPeople.', 'people_ops', 1, 19, 'people_ops', NULL, 'other')
 ) AS v(name, task_type, description, assigned_to_role, due_days_from_start, order_index, track, region, offboarding_kind)
 WHERE NOT EXISTS (
   SELECT 1
