@@ -59,6 +59,9 @@ jobs:
       - name: Run hiring board scope unit tests
         run: npm test -- --testPathPattern=hiring-board-scope.test
 
+      - name: Run shadcn data-table unit tests
+        run: npm test -- --testPathPattern='data-table.test|design-system.test'
+
   test:
     runs-on: ubuntu-latest
 
