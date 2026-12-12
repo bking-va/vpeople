@@ -32,6 +32,9 @@ jobs:
       - name: Run People Ops date-window unit tests
         run: npm test -- --testPathPattern=date-windows
 
+      - name: Run task completion authorization unit tests
+        run: npm test -- --testPathPattern=task-completion.test
+
   test:
     runs-on: ubuntu-latest
 

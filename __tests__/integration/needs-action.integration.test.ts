@@ -232,6 +232,17 @@ describe("People Ops needs action (Postgres)", () => {
     );
     expect(denied.status).toBe(403);
 
+    const asSubject = await completeEmployeeTask({
+      taskId,
+      actorId: hire.id,
+      viewer: {
+        employeeId: hire.id,
+        accessLevel: "employee",
+        canManageUsers: false,
+      },
+    });
+    expect(asSubject.ok).toBe(false);
+
     const allowed = await completeEmployeeTask({
       taskId,
       actorId: admin.id,

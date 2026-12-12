@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/schema";
 import { isPeopleOps } from "@/lib/authz";
 import { employeeInScope, scopedEmployeeIds, type EmployeeScopeViewer } from "@/lib/employee-scope";
+import { canCompleteAssignedTask } from "@/lib/task-completion";
 import { getVisiblePendingApprovals } from "@/lib/approvals";
 import { employeeDisplayName } from "@/lib/org-chart";
 import { isOlderThanHours, isOverdueOn, utcToday } from "@/lib/date-windows";
@@ -201,10 +202,11 @@ export async function completeEmployeeTask(opts: {
   if (!task) return { ok: false as const, status: 404, error: "Task not found" };
 
   const allowed = await scopedEmployeeIds(opts.viewer);
-  const canComplete =
-    isPeopleOps(opts.viewer) ||
-    task.assignedToId === opts.actorId ||
-    task.employeeId === opts.actorId;
+  const canComplete = canCompleteAssignedTask({
+    isPeopleOps: isPeopleOps(opts.viewer),
+    actorId: opts.actorId,
+    assignedToId: task.assignedToId,
+  });
   if (!canComplete || !employeeInScope(task.employeeId, allowed)) {
     return { ok: false as const, status: 403, error: "Forbidden" };
   }
