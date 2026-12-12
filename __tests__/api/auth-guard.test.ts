@@ -27,6 +27,7 @@ jest.mock("@/lib/db", () => {
 import { NextRequest } from "next/server";
 
 // Import all route handlers
+import { GET as getSearch } from "@/app/api/search/route";
 import { GET as getJobOpenings, POST as postJobOpening } from "@/app/api/hiring/openings/route";
 import { GET as getJobOpening } from "@/app/api/hiring/openings/[id]/route";
 import { GET as getCandidate, PATCH as patchCandidate } from "@/app/api/hiring/candidates/[id]/route";
@@ -59,6 +60,12 @@ describe("API Authentication Guards", () => {
   };
 
   describe("Session-Based Routes", () => {
+    test("GET /api/search returns 401 without session", async () => {
+      const req = createMockRequest("/api/search?q=ada");
+      const res = await getSearch(req);
+      expect(res.status).toBe(401);
+    });
+
     test("GET /api/hiring/openings returns 401 without session", async () => {
       const req = createMockRequest("/api/hiring/openings");
       const res = await getJobOpenings(req);

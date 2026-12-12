@@ -29,6 +29,9 @@ jobs:
       - name: Run bamboo filename decode unit tests
         run: npm test -- --testPathPattern=bamboo-filename-decode
 
+      - name: Run search unit tests
+        run: npm test -- --testPathPattern='lib/search|api/search-auth'
+
   test:
     runs-on: ubuntu-latest
 
