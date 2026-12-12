@@ -660,6 +660,18 @@ export const jobOpenings = pgTable("job_openings", {
     .notNull(),
   locationMaxDistanceKm: integer("location_max_distance_km").default(50).notNull(),
   locationWeight: integer("location_weight").default(0).notNull(),
+  rfrNumber: text("rfr_number"),
+  internalJobCode: text("internal_job_code"),
+  interviewGuideUrl: text("interview_guide_url"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const pipelineStages = pgTable("pipeline_stages", {
+  id: serial("id").primaryKey(),
+  label: text("label").notNull().unique(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  mapsToStage: candidateStageEnum("maps_to_stage").default("new").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -686,6 +698,7 @@ export const candidates = pgTable(
     source: candidateSourceEnum("source").default("other").notNull(),
     sourceDetail: text("source_detail"),
     stage: candidateStageEnum("stage").default("new").notNull(),
+    pipelineStageId: integer("pipeline_stage_id").references(() => pipelineStages.id),
     bambooStatusId: text("bamboo_status_id"),
     bambooStatusLabel: text("bamboo_status_label"),
     rating: integer("rating"), // 1-5 stars
@@ -768,6 +781,20 @@ export const candidateStatusHistory = pgTable("candidate_status_history", {
   changedAt: timestamp("changed_at"),
   changedByName: text("changed_by_name"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const interviewScorecards = pgTable("interview_scorecards", {
+  id: serial("id").primaryKey(),
+  candidateId: integer("candidate_id")
+    .notNull()
+    .references(() => candidates.id, { onDelete: "cascade" }),
+  interviewerId: integer("interviewer_id").references(() => employees.id),
+  overallScore: integer("overall_score"),
+  recommendation: text("recommendation"),
+  notes: text("notes"),
+  submittedAt: timestamp("submitted_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export const offerLetters = pgTable("offer_letters", {

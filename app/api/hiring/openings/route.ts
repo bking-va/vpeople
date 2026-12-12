@@ -43,6 +43,9 @@ export async function POST(request: NextRequest) {
         description: data.description || null,
         requirements: data.requirements || null,
         openDate: data.openDate || null,
+        rfrNumber: data.rfrNumber || null,
+        internalJobCode: data.internalJobCode || null,
+        interviewGuideUrl: data.interviewGuideUrl || null,
         ...locationSettingsFromBody(data),
       })
       .returning();

@@ -24,6 +24,9 @@ interface JobOpeningFormProps {
     description: string | null;
     requirements: string | null;
     openDate: string | null;
+    rfrNumber?: string | null;
+    internalJobCode?: string | null;
+    interviewGuideUrl?: string | null;
     locationRequirement?: string | null;
     locationMaxDistanceKm?: number | null;
     locationWeight?: number | null;
@@ -51,6 +54,9 @@ export function JobOpeningForm({ departments, locations, hiringLeads, opening }:
       description: formData.get("description") as string,
       requirements: formData.get("requirements") as string,
       openDate: formData.get("openDate") as string || null,
+      rfrNumber: (formData.get("rfrNumber") as string) || null,
+      internalJobCode: (formData.get("internalJobCode") as string) || null,
+      interviewGuideUrl: (formData.get("interviewGuideUrl") as string) || null,
       locationRequirement: formData.get("locationRequirement") as string,
       locationMaxDistanceKm: formData.get("locationMaxDistanceKm")
         ? parseInt(formData.get("locationMaxDistanceKm") as string, 10)
@@ -184,6 +190,37 @@ export function JobOpeningForm({ departments, locations, hiringLeads, opening }:
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="rfrNumber">RFR number</Label>
+              <Input
+                id="rfrNumber"
+                name="rfrNumber"
+                defaultValue={opening?.rfrNumber || ""}
+                placeholder="RFR-1234"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="internalJobCode">Internal Job Code</Label>
+              <Input
+                id="internalJobCode"
+                name="internalJobCode"
+                defaultValue={opening?.internalJobCode || ""}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="interviewGuideUrl">Interview guide link</Label>
+            <Input
+              id="interviewGuideUrl"
+              name="interviewGuideUrl"
+              type="url"
+              defaultValue={opening?.interviewGuideUrl || ""}
+              placeholder="https://"
+            />
           </div>
 
           <div className="space-y-2">

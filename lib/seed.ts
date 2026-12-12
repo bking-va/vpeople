@@ -7,6 +7,7 @@ import { SEEDED_LETTER_TEMPLATES } from "./letter-merge";
 import { terminateEmployee, rehireEmployee } from "./lifecycle";
 import { seedPeopleOpsCustomFields } from "./seed-people-ops-custom-fields";
 import { seedChecklistTemplates } from "./seed-checklist-templates";
+import { seedPipelineStages } from "./seed-pipeline-stages";
 
 const VENDASTA_DOMAIN = "vendasta.com";
 
@@ -1621,6 +1622,7 @@ export async function runSeed(options: { reset?: boolean } = {}) {
   }
 
   console.log("Creating job openings...");
+  await seedPipelineStages();
 
   const existingJobOpenings = await db
     .select()

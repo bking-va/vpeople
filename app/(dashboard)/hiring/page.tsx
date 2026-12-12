@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { jobOpenings, candidates, offerLetters } from "@/lib/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { hiringAccessForEmail } from "@/lib/hiring-access";
+import { hiringTimeMetrics } from "@/lib/hiring-metrics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -79,6 +80,10 @@ export default async function HiringPage() {
     sourceCounts[row.source] = row.count;
   });
 
+  const timeMetrics = hiringAccess.allowed
+    ? await hiringTimeMetrics()
+    : { timeToHire: null, timeToFill: null, trueTimeToFill: null };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -88,9 +93,17 @@ export default async function HiringPage() {
         </div>
         <div className="flex gap-2">
           {hiringAccess.allowed && (
-            <Button asChild variant="outline">
-              <Link href="/hiring/match">Find candidates</Link>
-            </Button>
+            <>
+              <Button asChild variant="outline">
+                <Link href="/hiring/board">Pipeline board</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/hiring/me">My plate</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/hiring/match">Find candidates</Link>
+              </Button>
+            </>
           )}
           {isAdmin && (
             <Button asChild>
@@ -145,8 +158,18 @@ export default async function HiringPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">—</div>
-            <p className="text-xs text-muted-foreground">Average days</p>
+            <div className="text-2xl font-bold">
+              {timeMetrics.timeToHire == null ? "—" : timeMetrics.timeToHire}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Applied to Offer Signed
+              {timeMetrics.timeToFill != null
+                ? ` · fill ${timeMetrics.timeToFill}d`
+                : ""}
+              {timeMetrics.trueTimeToFill != null
+                ? ` · true fill ${timeMetrics.trueTimeToFill}d`
+                : ""}
+            </p>
           </CardContent>
         </Card>
       </div>

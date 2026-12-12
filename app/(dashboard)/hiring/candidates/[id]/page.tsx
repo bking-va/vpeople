@@ -10,6 +10,7 @@ import {
   jobOpenings,
   employees,
   offerLetters,
+  interviewScorecards,
 } from "@/lib/db/schema";
 import { eq, desc, sql } from "drizzle-orm";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +28,7 @@ import Link from "next/link";
 import { CandidateStageSelector } from "@/components/candidate-stage-selector";
 import { CandidateRating } from "@/components/candidate-rating";
 import { CandidateNoteForm } from "@/components/candidate-note-form";
+import { InterviewScorecardForm } from "@/components/interview-scorecard-form";
 import { hiringAccessForCandidate } from "@/lib/hiring-access";
 import { clampCandidateRating } from "@/lib/authz";
 
@@ -77,6 +79,7 @@ export default async function CandidateDetailPage({
       appliedAt: candidates.appliedAt,
       jobTitle: jobOpenings.title,
       jobDepartment: jobOpenings.departmentId,
+      interviewGuideUrl: jobOpenings.interviewGuideUrl,
     })
     .from(candidates)
     .leftJoin(jobOpenings, eq(candidates.jobOpeningId, jobOpenings.id))
@@ -130,6 +133,18 @@ export default async function CandidateDetailPage({
     .from(candidateStatusHistory)
     .where(eq(candidateStatusHistory.candidateId, candidateId))
     .orderBy(desc(candidateStatusHistory.changedAt));
+
+  const scorecards = await db
+    .select({
+      id: interviewScorecards.id,
+      overallScore: interviewScorecards.overallScore,
+      recommendation: interviewScorecards.recommendation,
+      notes: interviewScorecards.notes,
+      submittedAt: interviewScorecards.submittedAt,
+    })
+    .from(interviewScorecards)
+    .where(eq(interviewScorecards.candidateId, candidateId))
+    .orderBy(desc(interviewScorecards.submittedAt));
 
   const offerPublicFields = {
     id: offerLetters.id,
@@ -258,6 +273,19 @@ export default async function CandidateDetailPage({
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Source detail</span>
                 <span>{candidate.sourceDetail}</span>
+              </div>
+            )}
+            {candidate.interviewGuideUrl && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Interview guide</span>
+                <a
+                  href={candidate.interviewGuideUrl}
+                  className="text-primary hover:underline"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open guide
+                </a>
               </div>
             )}
             <div className="pt-4 border-t space-y-2">
@@ -401,6 +429,28 @@ export default async function CandidateDetailPage({
                   </span>
                 </div>
                 <p className="text-sm whitespace-pre-wrap">{row.content}</p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {hiringAccess.allowed && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Interview scorecard</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <InterviewScorecardForm candidateId={candidate.id} />
+            {scorecards.map((row) => (
+              <div key={row.id} className="border-t pt-3 text-sm">
+                <p>
+                  Score {row.overallScore}/5
+                  {row.recommendation ? ` · ${row.recommendation}` : ""}
+                </p>
+                {row.notes ? (
+                  <p className="text-muted-foreground whitespace-pre-wrap">{row.notes}</p>
+                ) : null}
               </div>
             ))}
           </CardContent>

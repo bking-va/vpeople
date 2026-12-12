@@ -64,6 +64,9 @@ export async function PUT(
         requirements: data.requirements || null,
         openDate: data.openDate || null,
         closeDate: data.closeDate || null,
+        rfrNumber: data.rfrNumber || null,
+        internalJobCode: data.internalJobCode || null,
+        interviewGuideUrl: data.interviewGuideUrl || null,
         ...locationSettingsFromBody(data),
         updatedAt: new Date(),
       })
