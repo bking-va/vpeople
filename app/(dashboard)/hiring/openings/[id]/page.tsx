@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Briefcase, MapPin, Users, Calendar, Edit, Search } from "lucide-react";
 import { hiringAccessForEmail } from "@/lib/hiring-access";
+import { DuplicateOpeningButton } from "@/components/duplicate-opening-button";
 import Link from "next/link";
 
 export default async function JobOpeningDetailPage({
@@ -44,6 +45,9 @@ export default async function JobOpeningDetailPage({
       hiringLeadId: jobOpenings.hiringLeadId,
       hiringLeadName: employees.firstName,
       hiringLeadLastName: employees.lastName,
+      rfrNumber: jobOpenings.rfrNumber,
+      internalJobCode: jobOpenings.internalJobCode,
+      interviewGuideUrl: jobOpenings.interviewGuideUrl,
       createdAt: jobOpenings.createdAt,
     })
     .from(jobOpenings)
@@ -100,12 +104,15 @@ export default async function JobOpeningDetailPage({
             </Button>
           )}
           {isAdmin && (
-            <Button asChild variant="outline">
-              <Link href={`/hiring/openings/${opening.id}/edit`}>
-                <Edit className="h-4 w-4 mr-2" />
-                Edit
-              </Link>
-            </Button>
+            <>
+              <DuplicateOpeningButton openingId={opening.id} />
+              <Button asChild variant="outline">
+                <Link href={`/hiring/openings/${opening.id}/edit`}>
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit
+                </Link>
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -214,6 +221,31 @@ export default async function JobOpeningDetailPage({
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          {opening.rfrNumber && (
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">RFR</span>
+              <span>{opening.rfrNumber}</span>
+            </div>
+          )}
+          {opening.internalJobCode && (
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Internal Job Code</span>
+              <span>{opening.internalJobCode}</span>
+            </div>
+          )}
+          {opening.interviewGuideUrl && (
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Interview guide</span>
+              <a
+                href={opening.interviewGuideUrl}
+                className="text-primary hover:underline"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open guide
+              </a>
+            </div>
+          )}
           {opening.hiringLeadName && (
             <div className="flex justify-between">
               <span className="text-muted-foreground">Hiring Lead</span>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { candidates } from "@/lib/db/schema";
+import { candidates, pipelineStages } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { clampCandidateRating } from "@/lib/authz";
 import { hiringAccessForCandidate } from "@/lib/hiring-access";
@@ -74,6 +74,21 @@ export async function PATCH(
     
     if (data.stage !== undefined) {
       updateData.stage = data.stage;
+    }
+    if (data.pipelineStageId !== undefined) {
+      const stageId = Number(data.pipelineStageId);
+      if (Number.isFinite(stageId)) {
+        const [stage] = await db
+          .select()
+          .from(pipelineStages)
+          .where(eq(pipelineStages.id, stageId))
+          .limit(1);
+        if (stage) {
+          updateData.pipelineStageId = stage.id;
+          updateData.stage = stage.mapsToStage;
+          updateData.bambooStatusLabel = stage.label;
+        }
+      }
     }
     if (data.rating !== undefined) {
       updateData.rating = clampCandidateRating(data.rating);

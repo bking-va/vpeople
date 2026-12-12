@@ -53,6 +53,12 @@ jobs:
       - name: Run checklist matching unit tests
         run: npm test -- --testPathPattern=checklist-match.test
 
+      - name: Run hiring pipeline unit tests
+        run: npm test -- --testPathPattern=pipeline-stages.test
+
+      - name: Run hiring board scope unit tests
+        run: npm test -- --testPathPattern=hiring-board-scope.test
+
   test:
     runs-on: ubuntu-latest
 

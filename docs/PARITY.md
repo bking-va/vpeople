@@ -300,7 +300,13 @@ Full feature parity with Vendasta's BambooHR Core plan plus Time & Attendance an
 - [x] Notes
 - [x] Offer letters
 - [ ] Filter by hiring lead
-- [ ] Customizable pipeline statuses
+- [x] Customizable pipeline statuses (BambooHR labels, including original spelling)
+- [x] RFR number and Internal Job Code on openings
+- [x] Duplicate opening from template
+- [x] Drag-and-drop pipeline board
+- [x] Time to hire / time to fill / true time to fill
+- [x] Hiring lead my-plate view (48h New alert, in-app)
+- [x] Interview scorecards and interview guide link
 - [ ] Disqualify reasons
 
 ### Sources
