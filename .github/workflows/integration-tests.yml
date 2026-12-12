@@ -41,6 +41,9 @@ jobs:
       - name: Run timeline unit tests
         run: npm test -- --testPathPattern='timeline-events|lib/timeline.test|inline-profile'
 
+      - name: Run USD pay helper unit tests
+        run: npm test -- --testPathPattern=pay-usd.test
+
   test:
     runs-on: ubuntu-latest
 
