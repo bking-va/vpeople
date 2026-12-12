@@ -29,6 +29,9 @@ jobs:
       - name: Run bamboo filename decode unit tests
         run: npm test -- --testPathPattern=bamboo-filename-decode
 
+      - name: Run reports library unit tests
+        run: npm test -- --testPathPattern=reports-library.test
+
   test:
     runs-on: ubuntu-latest
 

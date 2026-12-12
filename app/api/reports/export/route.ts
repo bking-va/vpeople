@@ -81,6 +81,38 @@ export async function GET(request: NextRequest) {
     }
 
     if (
+      reportType === "people-by-month" ||
+      reportType === "new-hires" ||
+      reportType === "time-off-liability"
+    ) {
+      if (!isOrgAdmin) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+      const {
+        getPeopleByMonthReport,
+        getAdditionsTerminations,
+        getTimeOffLiabilityReport,
+      } = await import("@/lib/reports/library");
+      const {
+        peopleByMonthToCsv,
+        newHiresToCsv,
+        timeOffLiabilityToCsv,
+      } = await import("@/lib/reports/library-format");
+      if (reportType === "people-by-month") {
+        return csvResponse(peopleByMonthToCsv(await getPeopleByMonthReport()), reportType);
+      }
+      if (reportType === "new-hires") {
+        const data = await getAdditionsTerminations(new Date().getUTCFullYear());
+        return csvResponse(newHiresToCsv(data.additions), reportType);
+      }
+      const includePay = Boolean(viewer.canViewCompensation);
+      return csvResponse(
+        timeOffLiabilityToCsv(await getTimeOffLiabilityReport({ includePay }), includePay),
+        reportType
+      );
+    }
+
+    if (
       reportType === "pay-by-title" ||
       reportType === "pay-by-department" ||
       reportType === "pay-by-location" ||
