@@ -140,6 +140,10 @@ export default async function ReportsPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
+              <Link href="/reports/library" className="block p-3 border rounded-lg hover:bg-accent">
+                <div className="font-medium">Reports library</div>
+                <div className="text-sm text-muted-foreground">Headcount, People By Month, hires, turnover, time-off CSV</div>
+              </Link>
               <Link href="/reports/headcount" className="block p-3 border rounded-lg hover:bg-accent">
                 <div className="font-medium">Headcount Report</div>
                 <div className="text-sm text-muted-foreground">Active employees by department, location, and status</div>

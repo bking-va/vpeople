@@ -383,6 +383,7 @@ Full feature parity with Vendasta's BambooHR Core plan plus Time & Attendance an
 
 ### Standard Reports
 - [x] Headcount report ✅ Done (/reports/headcount + CSV export by department/location/status)
+- [x] Reports library ✅ Done (/reports/library — headcount, People By Month, new hires, turnover, time-off liability, CSV)
 - [x] Turnover report ✅ Done (/reports/turnover + dashboard chart + CSV `type=turnover`)
 - [x] Additions/Terminations report ✅ Done (/reports/standard?type=additions)
 - [x] Pay by Title ✅ Done (`/reports/standard?type=pay-by-title`; `canViewCompensation`)

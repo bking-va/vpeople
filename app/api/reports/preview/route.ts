@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
   const fields = searchParams.get("fields")?.split(",").filter(Boolean) || [];
   const groupBy = searchParams.get("groupBy") || "none";
   const filters = parseReportFilters(searchParams);
+  const showUsd = searchParams.get("usd") === "1";
 
   try {
     const result = await runCustomEmployeeReport({
@@ -19,6 +20,7 @@ export async function GET(request: NextRequest) {
       groupBy,
       filters,
       viewer,
+      showUsd,
     });
     return NextResponse.json(result);
   } catch (error: any) {
