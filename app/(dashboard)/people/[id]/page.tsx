@@ -70,6 +70,9 @@ import { JobInfoEditForm } from "@/components/job-info-edit-form";
 import { EmploymentStatusForm } from "@/components/employment-status-form";
 import { PromotionForm } from "@/components/promotion-form";
 import { Button } from "@/components/ui/button";
+import { getEmployeeTimeline } from "@/lib/timeline";
+import { ProfileTimeline } from "@/components/profile-timeline";
+import { InlineProfileField } from "@/components/inline-profile-field";
 
 export default async function EmployeeProfilePage({
   params,
@@ -387,6 +390,13 @@ export default async function EmployeeProfilePage({
     canManageUsers: permissions.canManageUsers,
     accessLevel: viewerAccessLevel,
   });
+  const timelineEvents = await getEmployeeTimeline({
+    employeeId,
+    canViewCompensation,
+    canViewDocuments: canViewDocs,
+    canViewStatusHistory: canViewLedger,
+    canViewTerminationDetails: canViewTermDetails,
+  });
   const employeeDocs = canViewDocs
     ? await db
         .select()
@@ -569,6 +579,7 @@ export default async function EmployeeProfilePage({
       <Tabs defaultValue={tab || "personal"} className="w-full">
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="personal">Personal</TabsTrigger>
+          <TabsTrigger value="timeline">Timeline</TabsTrigger>
           <TabsTrigger value="job">Job</TabsTrigger>
           {canViewCompensation && (
             <TabsTrigger value="compensation">Compensation</TabsTrigger>
@@ -588,10 +599,28 @@ export default async function EmployeeProfilePage({
               <CardTitle>Basic Information</CardTitle>
             </CardHeader>
             <CardContent className="grid md:grid-cols-2 gap-4">
-              <InfoField label="First Name" value={employee.firstName} />
-              <InfoField label="Last Name" value={employee.lastName} />
+              <InlineProfileField
+                employeeId={employee.id}
+                field="firstName"
+                label="First Name"
+                value={employee.firstName}
+                canEdit={canEditEmployee}
+              />
+              <InlineProfileField
+                employeeId={employee.id}
+                field="lastName"
+                label="Last Name"
+                value={employee.lastName}
+                canEdit={canEditEmployee}
+              />
               <InfoField label="Middle Name" value={employee.middleName} />
-              <InfoField label="Preferred Name" value={employee.preferredName} />
+              <InlineProfileField
+                employeeId={employee.id}
+                field="preferredName"
+                label="Preferred Name"
+                value={employee.preferredName}
+                canEdit={canEditEmployee}
+              />
               <InfoField label="Birth Date" value={formatDate(employee.birthDate)} />
               <InfoField label="Gender" value={employee.gender} />
               <InfoField label="Marital Status" value={employee.maritalStatus} />
@@ -623,14 +652,44 @@ export default async function EmployeeProfilePage({
               <CardTitle>Contact</CardTitle>
             </CardHeader>
             <CardContent className="grid md:grid-cols-2 gap-4">
-              <InfoField label="Work Phone" value={employee.workPhone} />
-              <InfoField label="Extension" value={employee.extension} />
-              <InfoField label="Mobile Phone" value={employee.mobilePhone} />
+              <InlineProfileField
+                employeeId={employee.id}
+                field="workPhone"
+                label="Work Phone"
+                value={employee.workPhone}
+                canEdit={canEditEmployee}
+              />
+              <InlineProfileField
+                employeeId={employee.id}
+                field="extension"
+                label="Extension"
+                value={employee.extension}
+                canEdit={canEditEmployee}
+              />
+              <InlineProfileField
+                employeeId={employee.id}
+                field="mobilePhone"
+                label="Mobile Phone"
+                value={employee.mobilePhone}
+                canEdit={canEditEmployee}
+              />
               <InfoField label="Home Phone" value={employee.homePhone} />
               <InfoField label="Personal Email" value={displayPersonalEmail} />
-              <InfoField label="LinkedIn" value={employee.linkedInUrl} />
+              <InlineProfileField
+                employeeId={employee.id}
+                field="linkedInUrl"
+                label="LinkedIn"
+                value={employee.linkedInUrl}
+                canEdit={canEditEmployee}
+              />
               <InfoField label="Twitter" value={employee.twitterUrl} />
-              <InfoField label="GitHub" value={employee.githubUrl} />
+              <InlineProfileField
+                employeeId={employee.id}
+                field="githubUrl"
+                label="GitHub"
+                value={employee.githubUrl}
+                canEdit={canEditEmployee}
+              />
             </CardContent>
           </Card>
 
@@ -690,6 +749,15 @@ export default async function EmployeeProfilePage({
               />
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="timeline" className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Hire, job, status, compensation (when you can see pay), documents, tasks, and
+            signatures in one dated feed. Job, status, and pay changes are added as new
+            rows — history is never overwritten.
+          </p>
+          <ProfileTimeline events={timelineEvents} />
         </TabsContent>
 
         <TabsContent value="job" className="space-y-4">

@@ -28,6 +28,7 @@ import { NextRequest } from "next/server";
 
 // Import all route handlers
 import { GET as getSearch } from "@/app/api/search/route";
+import { PATCH as patchProfile } from "@/app/api/employees/[id]/profile/route";
 import { PATCH as patchTask } from "@/app/api/tasks/[id]/route";
 import { GET as getJobOpenings, POST as postJobOpening } from "@/app/api/hiring/openings/route";
 import { GET as getJobOpening } from "@/app/api/hiring/openings/[id]/route";
@@ -64,6 +65,15 @@ describe("API Authentication Guards", () => {
     test("GET /api/search returns 401 without session", async () => {
       const req = createMockRequest("/api/search?q=ada");
       const res = await getSearch(req);
+      expect(res.status).toBe(401);
+    });
+
+    test("PATCH /api/employees/[id]/profile returns 401 without session", async () => {
+      const req = createMockRequest("/api/employees/1/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ preferredName: "Ada" }),
+      });
+      const res = await patchProfile(req, { params: Promise.resolve({ id: "1" }) });
       expect(res.status).toBe(401);
     });
 
