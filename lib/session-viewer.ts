@@ -2,11 +2,12 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { employees } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import type { Session } from "next-auth";
 import { getSessionUserPermissions } from "@/lib/permissions";
 import type { EmployeeScopeViewer } from "@/lib/employee-scope";
 
 export async function getAuthenticatedViewer(): Promise<{
-  session: NonNullable<Awaited<ReturnType<typeof auth>>>;
+  session: Session;
   viewer: EmployeeScopeViewer;
 } | null> {
   const session = await auth();

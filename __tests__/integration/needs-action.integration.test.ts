@@ -1,9 +1,10 @@
 import { NextRequest } from "next/server";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import {
   accessLevels,
+  auditLogs,
   candidates,
   employeeTasks,
   employees,
@@ -171,6 +172,9 @@ describe("People Ops needs action (Postgres)", () => {
   });
 
   afterAll(async () => {
+    if (ids.employees.length > 0) {
+      await db.delete(auditLogs).where(inArray(auditLogs.employeeId, ids.employees));
+    }
     for (const id of ids.tasks) await db.delete(employeeTasks).where(eq(employeeTasks.id, id));
     for (const id of ids.candidates) await db.delete(candidates).where(eq(candidates.id, id));
     for (const id of ids.openings) await db.delete(jobOpenings).where(eq(jobOpenings.id, id));
