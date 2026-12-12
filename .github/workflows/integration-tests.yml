@@ -30,7 +30,7 @@ jobs:
         run: npm test -- --testPathPattern=bamboo-filename-decode
 
       - name: Run timeline unit tests
-        run: npm test -- --testPathPattern=timeline-events|lib/timeline.test|inline-profile
+        run: npm test -- --testPathPattern='timeline-events|lib/timeline.test|inline-profile'
 
   test:
     runs-on: ubuntu-latest
