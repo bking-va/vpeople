@@ -15,8 +15,8 @@ export async function PATCH(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id: idStr } = await params;
-  const taskId = parseInt(idStr, 10);
+  const { id } = await params;
+  const taskId = parseInt(id, 10);
   if (!Number.isFinite(taskId)) {
     return NextResponse.json({ error: "Task not found" }, { status: 404 });
   }

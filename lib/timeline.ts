@@ -14,11 +14,12 @@ import {
   compensationTimelineDetail,
   includeTimelineKind,
   mergeTimelineEvents,
+  visibleTimelineTaskEvents,
   type TimelineEvent,
 } from "@/lib/timeline-events";
 
 export type { TimelineEvent, TimelineKind } from "@/lib/timeline-events";
-export { compensationTimelineDetail, mergeTimelineEvents };
+export { compensationTimelineDetail, mergeTimelineEvents, visibleTimelineTaskEvents };
 
 export async function getEmployeeTimeline(opts: {
   employeeId: number;
@@ -146,18 +147,13 @@ export async function getEmployeeTimeline(opts: {
       status: employeeTasks.status,
       dueDate: employeeTasks.dueDate,
       createdAt: employeeTasks.createdAt,
+      offboardingKind: employeeTasks.offboardingKind,
     })
     .from(employeeTasks)
     .where(eq(employeeTasks.employeeId, opts.employeeId));
-  for (const row of tasks) {
-    events.push({
-      id: `task-${row.id}`,
-      date: (row.dueDate || row.createdAt.toISOString().slice(0, 10)),
-      kind: "task",
-      title: row.title,
-      detail: row.status.replaceAll("_", " "),
-    });
-  }
+  events.push(
+    ...visibleTimelineTaskEvents(tasks, opts.canViewTerminationDetails)
+  );
 
   return mergeTimelineEvents(events);
 }

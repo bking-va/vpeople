@@ -1,3 +1,8 @@
+import {
+  offboardingTaskDisplayTitle,
+  offboardingTaskVisibleOnProfile,
+} from "@/lib/checklist-match";
+
 export type TimelineKind =
   | "hire"
   | "job"
@@ -55,4 +60,40 @@ export function includeTimelineKind(
   if (kind === "document" || kind === "signature") return access.canViewDocuments;
   if (kind === "status") return access.canViewStatusHistory;
   return true;
+}
+
+export function visibleTimelineTaskEvents(
+  tasks: Array<{
+    id: number;
+    title: string;
+    status: string;
+    dueDate: string | null;
+    createdAt: Date;
+    offboardingKind: string | null;
+  }>,
+  canViewTerminationDetails: boolean
+): TimelineEvent[] {
+  const events: TimelineEvent[] = [];
+  for (const row of tasks) {
+    if (
+      !offboardingTaskVisibleOnProfile({
+        offboardingKind: row.offboardingKind,
+        canViewTerminationDetails,
+      })
+    ) {
+      continue;
+    }
+    events.push({
+      id: `task-${row.id}`,
+      date: row.dueDate || row.createdAt.toISOString().slice(0, 10),
+      kind: "task",
+      title: offboardingTaskDisplayTitle({
+        title: row.title,
+        offboardingKind: row.offboardingKind,
+        canViewTerminationDetails,
+      }),
+      detail: row.status.replaceAll("_", " "),
+    });
+  }
+  return events;
 }

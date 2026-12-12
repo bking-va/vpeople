@@ -34,10 +34,14 @@ import { getWhosOut } from "@/lib/whos-out";
 import { isOutOnDate } from "@/lib/date-overlap";
 import { getTurnoverReport } from "@/lib/reports/turnover";
 import { getPeopleWithoutRaise } from "@/lib/reports/standard";
-import { isPeopleOps } from "@/lib/authz";
+import { canViewTerminationDetails, isPeopleOps } from "@/lib/authz";
 import { getSessionUserPermissions } from "@/lib/permissions";
 import { listNeedsAction } from "@/lib/needs-action";
 import { NeedsActionList } from "@/components/needs-action-list";
+import {
+  offboardingTaskDisplayTitle,
+  offboardingTaskVisibleOnProfile,
+} from "@/lib/checklist-match";
 
 export default async function HomePage() {
   const session = await auth();
@@ -208,18 +212,6 @@ export default async function HomePage() {
     pendingTimesheetApprovals = await timesheetApprovalsQuery;
   }
 
-  // Fetch my pending tasks
-  const myTasks = await db
-    .select()
-    .from(employeeTasks)
-    .where(
-      and(
-        eq(employeeTasks.employeeId, employeeId),
-        eq(employeeTasks.status, "pending")
-      )
-    )
-    .limit(5);
-
   const pendingSignatureDocs = await db
     .select({
       id: documents.id,
@@ -239,6 +231,38 @@ export default async function HomePage() {
     accessLevel: currentEmployee.accessLevel,
     canManageUsers: permissions.canManageUsers,
   });
+  const canViewTermDetails = canViewTerminationDetails({
+    isViewingSelf: true,
+    canViewSensitivePersonalInfo: permissions.canViewSensitivePersonalInfo === true,
+  });
+  const myTasks = (
+    await db
+      .select()
+      .from(employeeTasks)
+      .where(
+        and(
+          eq(employeeTasks.employeeId, employeeId),
+          eq(employeeTasks.status, "pending")
+        )
+      )
+      .limit(8)
+  )
+    .filter((task) =>
+      offboardingTaskVisibleOnProfile({
+        offboardingKind: task.offboardingKind,
+        canViewTerminationDetails: canViewTermDetails,
+        isPeopleOps: peopleOps,
+      })
+    )
+    .slice(0, 5)
+    .map((task) => ({
+      id: task.id,
+      displayTitle: offboardingTaskDisplayTitle({
+        title: task.title,
+        offboardingKind: task.offboardingKind,
+        canViewTerminationDetails: canViewTermDetails,
+      }),
+    }));
   const needsActionItems = peopleOps
     ? await listNeedsAction({
         viewer: {
@@ -522,7 +546,7 @@ export default async function HomePage() {
                 {myTasks.slice(0, 3).map((task) => (
                   <div key={task.id} className="text-sm">
                     <Link href="/tasks" className="text-primary hover:underline">
-                      {task.title}
+                      {task.displayTitle}
                     </Link>
                   </div>
                 ))}

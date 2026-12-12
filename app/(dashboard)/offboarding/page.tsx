@@ -50,9 +50,14 @@ export default async function OffboardingPage() {
             Manage employee departure tasks
           </p>
         </div>
-        <Button asChild>
-          <Link href="/offboarding/templates">Manage Templates</Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <Link href="/ops/checklists">People Ops board</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/offboarding/templates">Manage Templates</Link>
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">

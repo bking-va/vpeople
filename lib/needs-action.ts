@@ -7,7 +7,8 @@ import {
   employees,
   jobOpenings,
 } from "@/lib/db/schema";
-import { isPeopleOps } from "@/lib/authz";
+import { canViewTerminationDetails, isPeopleOps } from "@/lib/authz";
+import { offboardingTaskDisplayTitle } from "@/lib/checklist-match";
 import { employeeInScope, scopedEmployeeIds, type EmployeeScopeViewer } from "@/lib/employee-scope";
 import { canCompleteAssignedTask } from "@/lib/task-completion";
 import { getVisiblePendingApprovals } from "@/lib/approvals";
@@ -94,6 +95,7 @@ export async function listNeedsAction(opts: {
       id: employeeTasks.id,
       title: employeeTasks.title,
       taskType: employeeTasks.taskType,
+      offboardingKind: employeeTasks.offboardingKind,
       dueDate: employeeTasks.dueDate,
       employeeId: employeeTasks.employeeId,
       firstName: employees.firstName,
@@ -118,7 +120,14 @@ export async function listNeedsAction(opts: {
     items.push({
       id: `task-${row.id}`,
       kind,
-      title: row.title,
+      title: offboardingTaskDisplayTitle({
+        title: row.title,
+        offboardingKind: row.offboardingKind,
+        canViewTerminationDetails: canViewTerminationDetails({
+          isViewingSelf: false,
+          canViewSensitivePersonalInfo: opts.viewer.canViewSensitivePersonalInfo === true,
+        }),
+      }),
       subtitle: `${employeeDisplayName(row)} · due ${row.dueDate}`,
       href: `/people/${row.employeeId}?tab=tasks`,
       action: "complete",
@@ -130,6 +139,7 @@ export async function listNeedsAction(opts: {
     .select({
       id: employeeTasks.id,
       title: employeeTasks.title,
+      offboardingKind: employeeTasks.offboardingKind,
       employeeId: employeeTasks.employeeId,
       firstName: employees.firstName,
       lastName: employees.lastName,
@@ -153,7 +163,14 @@ export async function listNeedsAction(opts: {
     items.push({
       id: `leaver-${row.id}`,
       kind: "leaver_open_task",
-      title: row.title,
+      title: offboardingTaskDisplayTitle({
+        title: row.title,
+        offboardingKind: row.offboardingKind,
+        canViewTerminationDetails: canViewTerminationDetails({
+          isViewingSelf: false,
+          canViewSensitivePersonalInfo: opts.viewer.canViewSensitivePersonalInfo === true,
+        }),
+      }),
       subtitle: `${employeeDisplayName(row)} · open offboarding task`,
       href: `/people/${row.employeeId}?tab=tasks`,
       action: "complete",

@@ -51,6 +51,11 @@ import {
   visibleProfileEmail,
 } from "@/lib/authz";
 import { employeeInScope, scopedEmployeeIds } from "@/lib/employee-scope";
+import {
+  isPeopleOps,
+  offboardingTaskDisplayTitle,
+  offboardingTaskVisibleOnProfile,
+} from "@/lib/checklist-match";
 import { countDownlines } from "@/lib/org-chart";
 import { canManageAccessScopes } from "@/lib/access-scopes";
 import { latestRequestsByDocumentIds } from "@/lib/signature-requests";
@@ -363,11 +368,34 @@ export default async function EmployeeProfilePage({
     .from(emergencyContacts)
     .where(eq(emergencyContacts.employeeId, employeeId));
 
-  const tasks = await db
-    .select()
-    .from(employeeTasks)
-    .where(eq(employeeTasks.employeeId, employeeId))
-    .orderBy(employeeTasks.createdAt);
+  const tasks = (
+    await db
+      .select()
+      .from(employeeTasks)
+      .where(eq(employeeTasks.employeeId, employeeId))
+      .orderBy(employeeTasks.createdAt)
+  )
+    .filter((task) =>
+      offboardingTaskVisibleOnProfile({
+        offboardingKind: task.offboardingKind,
+        canViewTerminationDetails: canViewTermDetails,
+        isPeopleOps: isPeopleOps({
+          accessLevel: viewerAccessLevel,
+          canManageUsers: permissions.canManageUsers,
+        }),
+      })
+    )
+    .map((task) => ({
+      id: task.id,
+      displayTitle: offboardingTaskDisplayTitle({
+        title: task.title,
+        offboardingKind: task.offboardingKind,
+        canViewTerminationDetails: canViewTermDetails,
+      }),
+      taskType: task.taskType,
+      dueDate: task.dueDate,
+      status: task.status,
+    }));
 
   const statusHistoryRecords = canViewLedger
     ? (
@@ -1234,7 +1262,7 @@ export default async function EmployeeProfilePage({
                   {tasks.map((task) => (
                     <div key={task.id} className="flex items-center justify-between border-b pb-2">
                       <div>
-                        <p className="font-medium">{task.title}</p>
+                        <p className="font-medium">{task.displayTitle}</p>
                         <p className="text-sm text-muted-foreground">
                           {task.taskType} • Due: {formatDate(task.dueDate)}
                         </p>

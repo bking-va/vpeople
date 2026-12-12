@@ -54,6 +54,19 @@ export const taskStatusEnum = pgEnum("task_status", [
   "cancelled",
 ]);
 
+export const checklistTrackEnum = pgEnum("checklist_track", [
+  "people_ops",
+  "operations",
+  "it",
+  "new_hire",
+]);
+
+export const offboardingKindEnum = pgEnum("offboarding_kind", [
+  "voluntary",
+  "involuntary",
+  "other",
+]);
+
 export const genderEnum = pgEnum("gender", [
   "male",
   "female",
@@ -545,6 +558,9 @@ export const taskTemplates = pgTable("task_templates", {
   assignedToRole: text("assigned_to_role"),
   dueDaysFromStart: integer("due_days_from_start"),
   orderIndex: integer("order_index").default(0),
+  track: checklistTrackEnum("track"),
+  region: text("region"),
+  offboardingKind: offboardingKindEnum("offboarding_kind"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -562,6 +578,9 @@ export const employeeTasks = pgTable("employee_tasks", {
   status: taskStatusEnum("status").default("pending").notNull(),
   dueDate: date("due_date"),
   completedAt: timestamp("completed_at"),
+  track: checklistTrackEnum("track"),
+  region: text("region"),
+  offboardingKind: offboardingKindEnum("offboarding_kind"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
