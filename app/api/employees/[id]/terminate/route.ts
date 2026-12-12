@@ -36,12 +36,35 @@ export async function POST(
     }
 
     const data = await request.json();
-    const { terminationDate, terminationType, terminationReasonId, notes } = data;
+    const { terminationDate, terminationType, terminationReasonId, notes, newManagerId } =
+      data;
     if (!terminationDate) {
       return NextResponse.json({ error: "Termination date is required" }, { status: 400 });
     }
     if (!terminationReasonId) {
       return NextResponse.json({ error: "Termination reason is required" }, { status: 400 });
+    }
+
+    const { listDirectReports, reassignDirectReports } = await import(
+      "@/lib/reassign-reports"
+    );
+    const reports = await listDirectReports(targetEmployeeId);
+    if (reports.length > 0) {
+      const nextManager = Number(newManagerId);
+      if (!Number.isFinite(nextManager)) {
+        return NextResponse.json(
+          { error: "Reassign direct reports to another manager before terminating" },
+          { status: 400 }
+        );
+      }
+      const moved = await reassignDirectReports({
+        fromManagerId: targetEmployeeId,
+        toManagerId: nextManager,
+        actorId: currentEmployee.id,
+      });
+      if (!moved.ok) {
+        return NextResponse.json({ error: moved.error }, { status: moved.status });
+      }
     }
 
     const result = await terminateEmployee({
