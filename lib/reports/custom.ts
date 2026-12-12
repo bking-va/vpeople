@@ -1,6 +1,19 @@
 import { db } from "@/lib/db";
-import { employees, departments, locations, divisions } from "@/lib/db/schema";
+import {
+  employees,
+  departments,
+  locations,
+  divisions,
+  compensationHistory,
+} from "@/lib/db/schema";
 import { and, eq, gte, lte, or, inArray, ilike, sql, type SQL } from "drizzle-orm";
+import { FX_SOURCE, usdEquivalentForVisiblePay } from "@/lib/fx";
+import { getLatestFxRates } from "@/lib/fx-rates";
+import {
+  COMPENSATION_REPORT_FIELDS,
+  latestPayByEmployee,
+  visibleCustomReportFields,
+} from "@/lib/pay-usd";
 import {
   filterRowsByEmployeeScope,
   redactReportEmail,
@@ -24,7 +37,12 @@ export const CUSTOM_REPORT_FIELDS = [
   "mobilePhone",
 ] as const;
 
-export type CustomReportField = (typeof CUSTOM_REPORT_FIELDS)[number];
+export const ALL_CUSTOM_REPORT_FIELDS = [
+  ...CUSTOM_REPORT_FIELDS,
+  ...COMPENSATION_REPORT_FIELDS,
+] as const;
+
+export type CustomReportField = (typeof ALL_CUSTOM_REPORT_FIELDS)[number];
 
 /** Email search uses the same visibility as returned values. */
 export function emailMatchesReportSearch(opts: {
@@ -69,6 +87,7 @@ export async function runCustomEmployeeReport(opts: {
   groupBy?: string | null;
   filters?: CustomReportFilters;
   viewer: EmployeeScopeViewer;
+  showUsd?: boolean;
 }) {
   const allowed = await scopedEmployeeIds(opts.viewer);
   const conditions: SQL[] = [];
@@ -105,7 +124,7 @@ export async function runCustomEmployeeReport(opts: {
   if (allowed !== "all") {
     const ids = Array.from(allowed);
     if (ids.length === 0) {
-      return { rows: [], count: 0 };
+      return { rows: [], count: 0, fxRateDate: null, fxSource: null };
     }
     conditions.push(inArray(employees.id, ids));
   }
@@ -126,10 +145,50 @@ export async function runCustomEmployeeReport(opts: {
   const locMap = new Map(locs.map((l) => [l.id, l.name]));
   const divMap = new Map(divs.map((d) => [d.id, d.name]));
 
-  const requested = opts.fields.filter((f) =>
-    CUSTOM_REPORT_FIELDS.includes(f as CustomReportField)
+  const allowedFields = visibleCustomReportFields(
+    ALL_CUSTOM_REPORT_FIELDS as unknown as string[],
+    Boolean(opts.viewer.canViewCompensation)
   );
+  const requested = opts.fields.filter((f) => allowedFields.includes(f));
   const fields = requested.length > 0 ? requested : [...CUSTOM_REPORT_FIELDS];
+  const wantsPay = fields.some((field) =>
+    COMPENSATION_REPORT_FIELDS.includes(field as (typeof COMPENSATION_REPORT_FIELDS)[number])
+  );
+
+  let payByEmployee = new Map<
+    number,
+    { payRate: string | null; currency: string | null }
+  >();
+  let fxRateDate: string | null = null;
+  let fxSource: string | null = null;
+  const rates = wantsPay && opts.viewer.canViewCompensation ? await getLatestFxRates() : new Map();
+  if (wantsPay && opts.viewer.canViewCompensation && scoped.length > 0) {
+    const payRows = await db
+      .select({
+        id: compensationHistory.id,
+        employeeId: compensationHistory.employeeId,
+        payRate: compensationHistory.payRate,
+        currency: compensationHistory.currency,
+        effectiveDate: compensationHistory.effectiveDate,
+      })
+      .from(compensationHistory)
+      .where(
+        inArray(
+          compensationHistory.employeeId,
+          scoped.map((emp) => emp.id)
+        )
+      );
+    const latest = latestPayByEmployee(payRows);
+    payByEmployee = new Map(
+      [...latest.entries()].map(([id, row]) => [
+        id,
+        { payRate: row.payRate, currency: row.currency },
+      ])
+    );
+    const usd = rates.get("USD");
+    fxRateDate = usd?.rateDate ?? null;
+    fxSource = usd?.source ?? FX_SOURCE;
+  }
 
   const enriched = scoped.map((emp) => {
     const row: Record<string, unknown> = {
@@ -151,6 +210,18 @@ export async function runCustomEmployeeReport(opts: {
       workPhone: emp.workPhone,
       mobilePhone: emp.mobilePhone,
     };
+    if (opts.viewer.canViewCompensation) {
+      const pay = payByEmployee.get(emp.id);
+      row.payRate = pay?.payRate ?? null;
+      row.payCurrency = pay?.currency ?? null;
+      const usd = usdEquivalentForVisiblePay({
+        visible: true,
+        amount: pay?.payRate,
+        currency: pay?.currency,
+        rates,
+      });
+      row.payRateUsd = opts.showUsd && usd ? usd.amountUsd : null;
+    }
     const filtered: Record<string, unknown> = {};
     for (const field of fields) {
       filtered[field] = row[field] ?? null;
@@ -160,7 +231,12 @@ export async function runCustomEmployeeReport(opts: {
 
   const groupBy = opts.groupBy && opts.groupBy !== "none" ? opts.groupBy : null;
   if (!groupBy) {
-    return { rows: enriched, count: enriched.length };
+    return {
+      rows: enriched,
+      count: enriched.length,
+      fxRateDate,
+      fxSource,
+    };
   }
 
   const grouped: Record<string, Record<string, unknown>[]> = {};
@@ -175,7 +251,7 @@ export async function runCustomEmployeeReport(opts: {
     ...items,
   ]);
 
-  return { rows: result, count: enriched.length };
+  return { rows: result, count: enriched.length, fxRateDate, fxSource };
 }
 
 export function parseReportFilters(searchParams: URLSearchParams): CustomReportFilters {

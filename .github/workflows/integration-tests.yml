@@ -35,6 +35,15 @@ jobs:
       - name: Run task completion authorization unit tests
         run: npm test -- --testPathPattern=task-completion.test
 
+      - name: Run search unit tests
+        run: npm test -- --testPathPattern='lib/search|api/search-auth'
+
+      - name: Run timeline unit tests
+        run: npm test -- --testPathPattern='timeline-events|lib/timeline.test|inline-profile'
+
+      - name: Run USD pay helper unit tests
+        run: npm test -- --testPathPattern=pay-usd.test
+
       - name: Run reports library unit tests
         run: npm test -- --testPathPattern=reports-library.test
 

@@ -60,6 +60,7 @@ export async function GET(request: NextRequest) {
         groupBy: searchParams.get("groupBy"),
         filters: parseReportFilters(searchParams),
         viewer,
+        showUsd: searchParams.get("usd") === "1",
       });
       const header = fields;
       let csvData = csvRow(header) + "\n";
