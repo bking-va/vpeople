@@ -3,7 +3,11 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { candidates, jobOpenings, pipelineStages } from "@/lib/db/schema";
 import { asc, eq } from "drizzle-orm";
-import { hiringAccessForEmail } from "@/lib/hiring-access";
+import {
+  applicantJobIdsVisibleToMatcher,
+  matchingActorForEmail,
+} from "@/lib/matching/access";
+import { candidatesVisibleOnBoard } from "@/lib/hiring-board-scope";
 import { HiringPipelineBoard } from "@/components/hiring-pipeline-board";
 
 export default async function HiringBoardPage() {
@@ -11,8 +15,8 @@ export default async function HiringBoardPage() {
   if (!session?.user?.email) {
     redirect("/auth/signin");
   }
-  const access = await hiringAccessForEmail(session.user.email);
-  if (!access.allowed) {
+  const actor = await matchingActorForEmail(session.user.email);
+  if (!actor?.allowed) {
     redirect("/hiring");
   }
 
@@ -22,20 +26,26 @@ export default async function HiringBoardPage() {
     .orderBy(asc(pipelineStages.sortOrder), asc(pipelineStages.label));
 
   const newStage = stages.find((stage) => stage.label === "New");
-  const rows = (
-    await db
-      .select({
-        id: candidates.id,
-        firstName: candidates.firstName,
-        lastName: candidates.lastName,
-        pipelineStageId: candidates.pipelineStageId,
-        stage: candidates.stage,
-        jobTitle: jobOpenings.title,
-      })
-      .from(candidates)
-      .leftJoin(jobOpenings, eq(candidates.jobOpeningId, jobOpenings.id))
-  ).map((row) => ({
-    ...row,
+  const visible = await applicantJobIdsVisibleToMatcher(actor);
+  const fetched = await db
+    .select({
+      id: candidates.id,
+      firstName: candidates.firstName,
+      lastName: candidates.lastName,
+      pipelineStageId: candidates.pipelineStageId,
+      stage: candidates.stage,
+      jobTitle: jobOpenings.title,
+      jobOpeningId: candidates.jobOpeningId,
+    })
+    .from(candidates)
+    .leftJoin(jobOpenings, eq(candidates.jobOpeningId, jobOpenings.id));
+
+  const rows = candidatesVisibleOnBoard(fetched, visible).map((row) => ({
+    id: row.id,
+    firstName: row.firstName,
+    lastName: row.lastName,
+    jobTitle: row.jobTitle,
+    stage: row.stage,
     pipelineStageId: row.pipelineStageId ?? newStage?.id ?? null,
   }));
 
