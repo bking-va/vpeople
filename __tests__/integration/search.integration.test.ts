@@ -1,9 +1,10 @@
 import { NextRequest } from "next/server";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import {
   accessLevels,
+  auditLogs,
   candidates,
   documents,
   employees,
@@ -202,7 +203,7 @@ describe("Global search ACL (Postgres)", () => {
         employeeId: reportRow.id,
         title: `Search Handbook ${runId}`,
         category: "other",
-        status: "completed",
+        status: "signed",
         containsCompensation: false,
         restricted: false,
         uploadedBy: admin.id,
@@ -237,6 +238,9 @@ describe("Global search ACL (Postgres)", () => {
   });
 
   afterAll(async () => {
+    if (ids.employees.length > 0) {
+      await db.delete(auditLogs).where(inArray(auditLogs.employeeId, ids.employees));
+    }
     for (const id of ids.documents) {
       await db.delete(documents).where(eq(documents.id, id));
     }

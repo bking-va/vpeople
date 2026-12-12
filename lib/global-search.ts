@@ -1,4 +1,4 @@
-import { and, eq, ilike, or, sql } from "drizzle-orm";
+import { and, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   candidates,
@@ -61,13 +61,16 @@ export async function runGlobalSearch(opts: {
   const flags = await searchFlags(opts.viewer);
   const allowed = await scopedEmployeeIds(opts.viewer);
   const pattern = likePattern(query);
+  const authorizedCandidateJobs = flags.canSearchCandidates
+    ? await authorizedCandidateJobIds(opts.viewer.email)
+    : null;
 
   const [people, openings, docs, candidateHits] = await Promise.all([
     searchPeople(pattern, allowed, opts.viewer.employeeId),
     searchOpenings(pattern, flags.canSearchCandidates),
     searchDocuments(pattern, allowed, opts.viewer),
-    flags.canSearchCandidates
-      ? searchCandidates(pattern, opts.viewer.email)
+    authorizedCandidateJobs != null
+      ? searchCandidates(pattern, authorizedCandidateJobs)
       : Promise.resolve([] as SearchHit[]),
   ]);
 
@@ -178,10 +181,29 @@ async function searchOpenings(
   });
 }
 
-async function searchCandidates(pattern: string, viewerEmail: string): Promise<SearchHit[]> {
+async function authorizedCandidateJobIds(
+  viewerEmail: string
+): Promise<Set<number> | "all" | null> {
   const actor = await matchingActorForEmail(viewerEmail);
-  if (!actor?.allowed) return [];
-  const visible = await applicantJobIdsVisibleToMatcher(actor);
+  if (!actor?.allowed) return null;
+  return applicantJobIdsVisibleToMatcher(actor);
+}
+
+async function searchCandidates(
+  pattern: string,
+  authorizedJobIds: Set<number> | "all"
+): Promise<SearchHit[]> {
+  if (authorizedJobIds !== "all" && authorizedJobIds.size === 0) return [];
+
+  const nameMatch = or(
+    ilike(candidates.firstName, pattern),
+    ilike(candidates.lastName, pattern),
+    ilike(jobOpenings.title, pattern)
+  );
+  const scoped =
+    authorizedJobIds === "all"
+      ? nameMatch
+      : and(nameMatch, inArray(candidates.jobOpeningId, [...authorizedJobIds]));
 
   const rows = await db
     .select({
@@ -194,24 +216,16 @@ async function searchCandidates(pattern: string, viewerEmail: string): Promise<S
     })
     .from(candidates)
     .innerJoin(jobOpenings, eq(candidates.jobOpeningId, jobOpenings.id))
-    .where(
-      or(
-        ilike(candidates.firstName, pattern),
-        ilike(candidates.lastName, pattern),
-        ilike(jobOpenings.title, pattern)
-      )
-    )
-    .limit(40);
+    .where(scoped)
+    .limit(SEARCH_LIMIT_PER_TYPE);
 
-  return candidatesVisibleInSearch(rows, visible)
-    .slice(0, SEARCH_LIMIT_PER_TYPE)
-    .map((row) => ({
-      type: "candidate" as const,
-      id: `candidate-${row.id}`,
-      title: `${row.firstName} ${row.lastName}`,
-      subtitle: [row.jobTitle, row.stage].filter(Boolean).join(" · ") || null,
-      href: `/hiring/candidates/${row.id}`,
-    }));
+  return candidatesVisibleInSearch(rows, authorizedJobIds).map((row) => ({
+    type: "candidate" as const,
+    id: `candidate-${row.id}`,
+    title: `${row.firstName} ${row.lastName}`,
+    subtitle: [row.jobTitle, row.stage].filter(Boolean).join(" · ") || null,
+    href: `/hiring/candidates/${row.id}`,
+  }));
 }
 
 async function searchDocuments(

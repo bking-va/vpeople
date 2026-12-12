@@ -124,6 +124,7 @@ describe("command visibility", () => {
       { id: 3, jobOpeningId: null },
     ];
     expect(candidatesVisibleInSearch(rows, new Set([10])).map((row) => row.id)).toEqual([1]);
+    expect(candidatesVisibleInSearch(rows, new Set()).map((row) => row.id)).toEqual([]);
     expect(candidatesVisibleInSearch(rows, "all").map((row) => row.id)).toEqual([1, 2, 3]);
   });
 
