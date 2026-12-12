@@ -3,8 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { SearchHit } from "@/lib/search";
 
 const TYPE_LABEL: Record<SearchHit["type"], string> = {
@@ -26,7 +33,6 @@ export function CommandPalette({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchHit[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -34,7 +40,6 @@ export function CommandPalette({
     if (!open) {
       setQuery("");
       setResults([]);
-      setActiveIndex(0);
     }
   }, [open]);
 
@@ -52,7 +57,6 @@ export function CommandPalette({
         if (!response.ok) return;
         const data = (await response.json()) as { results?: SearchHit[] };
         setResults(data.results || []);
-        setActiveIndex(0);
       } catch (error) {
         if ((error as { name?: string }).name !== "AbortError") {
           setResults([]);
@@ -85,79 +89,52 @@ export function CommandPalette({
     [onOpenChange, router]
   );
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setActiveIndex((index) => Math.min(index + 1, Math.max(results.length - 1, 0)));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActiveIndex((index) => Math.max(index - 1, 0));
-    } else if (event.key === "Enter" && results[activeIndex]) {
-      event.preventDefault();
-      go(results[activeIndex]);
-    }
-  };
-
-  let runningIndex = -1;
-
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl p-0 gap-0 overflow-hidden">
-        <DialogTitle className="sr-only">Search vPeople</DialogTitle>
-        <div className="border-b px-3 py-2">
-          <Input
-            autoFocus
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={onKeyDown}
-            placeholder="Search people, jobs, documents, reports…"
-            aria-label="Search"
-            className="border-0 shadow-none focus-visible:ring-0"
-          />
-        </div>
-        <div className="max-h-96 overflow-y-auto py-2">
-          {loading && results.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-muted-foreground">Searching…</p>
-          ) : results.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-muted-foreground">
-              No matches. Try a name, job opening, or page.
-            </p>
-          ) : (
-            grouped.map((group) => (
-              <div key={group.type} className="px-2 pb-2">
-                <p className="px-2 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  {TYPE_LABEL[group.type]}
-                </p>
-                {group.items.map((hit) => {
-                  runningIndex += 1;
-                  const index = runningIndex;
-                  const active = index === activeIndex;
-                  return (
-                    <button
-                      key={hit.id}
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(index)}
-                      onClick={() => go(hit)}
-                      className={`flex w-full flex-col rounded-md px-2 py-2 text-left text-sm ${
-                        active ? "bg-accent" : "hover:bg-accent/60"
-                      }`}
-                    >
-                      <span className="font-medium">{hit.title}</span>
-                      {hit.subtitle ? (
-                        <span className="text-xs text-muted-foreground">{hit.subtitle}</span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ))
-          )}
-        </div>
-        <p className="border-t px-4 py-2 text-xs text-muted-foreground">
-          Press Enter to open. Esc to close.
-        </p>
-      </DialogContent>
-    </Dialog>
+    <CommandDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Search vPeople"
+      description="Search people, jobs, documents, reports"
+      shouldFilter={false}
+    >
+      <CommandInput
+        value={query}
+        onValueChange={setQuery}
+        placeholder="Search people, jobs, documents, reports…"
+      />
+      <CommandList className="max-h-96">
+        {loading && results.length === 0 ? (
+          <div className="space-y-2 px-3 py-4" aria-label="Searching">
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-5/6" />
+            <Skeleton className="h-8 w-2/3" />
+          </div>
+        ) : results.length === 0 ? (
+          <CommandEmpty>No matches. Try a name, job opening, or page.</CommandEmpty>
+        ) : (
+          grouped.map((group) => (
+            <CommandGroup key={group.type} heading={TYPE_LABEL[group.type]}>
+              {group.items.map((hit) => (
+                <CommandItem
+                  key={hit.id}
+                  value={hit.id}
+                  onSelect={() => go(hit)}
+                  className="flex flex-col items-start gap-0 py-2"
+                >
+                  <span className="font-medium">{hit.title}</span>
+                  {hit.subtitle ? (
+                    <span className="text-xs text-muted-foreground">{hit.subtitle}</span>
+                  ) : null}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ))
+        )}
+      </CommandList>
+      <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+        Press Enter to open. Esc to close.
+      </p>
+    </CommandDialog>
   );
 }
 

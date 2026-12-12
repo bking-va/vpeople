@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { getTurnoverReport } from "@/lib/reports/turnover";
 import Link from "next/link";
+import { TwoColumnTable } from "@/components/report-data-tables";
 
 export default async function TurnoverReportPage() {
   const session = await auth();
@@ -54,15 +55,16 @@ export default async function TurnoverReportPage() {
         <CardHeader>
           <CardTitle>Monthly hires vs terminations</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          {report.byMonth.map((row) => (
-            <div key={row.month} className="flex justify-between text-sm">
-              <span>{row.month}</span>
-              <span>
-                +{row.hires} / −{row.terms}
-              </span>
-            </div>
-          ))}
+        <CardContent>
+          <TwoColumnTable
+            keyHeader="Month"
+            valueHeader="Hires / terms"
+            rows={report.byMonth.map((row) => ({
+              id: row.month,
+              label: row.month,
+              value: `+${row.hires} / −${row.terms}`,
+            }))}
+          />
         </CardContent>
       </Card>
 
@@ -71,19 +73,18 @@ export default async function TurnoverReportPage() {
           <CardTitle>Terminations</CardTitle>
           <CardDescription>{report.terminationsDetail.length} people</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-2">
-          {report.terminationsDetail.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No terminations in this window</p>
-          ) : (
-            report.terminationsDetail.map((row) => (
-              <div key={row.id} className="flex justify-between text-sm">
-                <Link href={`/people/${row.id}`} className="text-primary hover:underline">
-                  {row.firstName} {row.lastName}
-                </Link>
-                <span className="text-muted-foreground">{row.terminationDate}</span>
-              </div>
-            ))
-          )}
+        <CardContent>
+          <TwoColumnTable
+            keyHeader="Person"
+            valueHeader="Date"
+            emptyMessage="No terminations in this window"
+            rows={report.terminationsDetail.map((row) => ({
+              id: String(row.id),
+              label: `${row.firstName} ${row.lastName}`,
+              href: `/people/${row.id}`,
+              value: row.terminationDate || "—",
+            }))}
+          />
         </CardContent>
       </Card>
 

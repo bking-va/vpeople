@@ -11,6 +11,7 @@ import { getAdditionsTerminations } from "@/lib/reports/standard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { PeopleByMonthTable } from "@/components/report-data-tables";
 
 export default async function ReportsLibraryPage() {
   const session = await auth();
@@ -101,15 +102,8 @@ export default async function ReportsLibraryPage() {
         <CardHeader>
           <CardTitle>People By Month</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          {peopleByMonth.map((row) => (
-            <div key={row.month} className="flex justify-between text-sm">
-              <span>{row.month}</span>
-              <span className="text-muted-foreground">
-                {row.headcount} headcount · {row.hires} hired · {row.terminations} left
-              </span>
-            </div>
-          ))}
+        <CardContent>
+          <PeopleByMonthTable rows={peopleByMonth} />
         </CardContent>
       </Card>
 

@@ -18,6 +18,13 @@ import {
 } from "@/components/ui/dialog";
 import { Download, Play, Save, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { PreviewDataTable } from "@/components/report-data-tables";
+import { Switch } from "@/components/ui/switch";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const availableFields = [
   { id: "employeeNumber", label: "Employee Number", category: "Basic" },
@@ -258,18 +265,23 @@ export default function CustomReportPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <Checkbox
+              <Switch
                 id="showUsd"
                 checked={showUsd}
-                onCheckedChange={(checked) => setShowUsd(checked === true)}
+                onCheckedChange={setShowUsd}
               />
               <Label htmlFor="showUsd" className="font-normal">
                 Show USD equivalent
               </Label>
               {showUsd && fxRateDate ? (
-                <span className="text-xs text-muted-foreground">
-                  Bank of Canada as of {fxRateDate}
-                </span>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="text-xs text-muted-foreground">
+                      Bank of Canada as of {fxRateDate}
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>Bank of Canada as of {fxRateDate}</TooltipContent>
+                </Tooltip>
               ) : null}
             </div>
 
@@ -301,37 +313,16 @@ export default function CustomReportPage() {
                 <h3 className="font-medium mb-2">
                   Preview ({previewData.length} rows)
                 </h3>
-                <div className="rounded-md border overflow-auto max-h-96">
-                  <table className="w-full text-sm">
-                    <thead className="bg-muted">
-                      <tr>
-                        {selectedFields.map((fieldId) => {
-                          const field = availableFields.find(
-                            (f) => f.id === fieldId
-                          );
-                          return (
-                            <th
-                              key={fieldId}
-                              className="px-3 py-2 text-left font-medium"
-                            >
-                              {field?.label}
-                            </th>
-                          );
-                        })}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {previewData.slice(0, 10).map((row, idx) => (
-                        <tr key={idx} className="hover:bg-muted/50">
-                          {selectedFields.map((fieldId) => (
-                            <td key={fieldId} className="px-3 py-2">
-                              {row[fieldId] || "-"}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="overflow-auto max-h-96">
+                  <PreviewDataTable
+                    columns={selectedFields.map((fieldId) => ({
+                      id: fieldId,
+                      label:
+                        availableFields.find((field) => field.id === fieldId)
+                          ?.label || fieldId,
+                    }))}
+                    rows={previewData.slice(0, 10)}
+                  />
                 </div>
                 {previewData.length > 10 && (
                   <p className="text-sm text-muted-foreground mt-2">

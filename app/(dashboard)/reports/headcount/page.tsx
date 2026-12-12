@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { getHeadcountReport } from "@/lib/reports/headcount";
 import Link from "next/link";
+import { TwoColumnTable } from "@/components/report-data-tables";
 
 export default async function HeadcountReportPage() {
   const session = await auth();
@@ -44,13 +45,16 @@ export default async function HeadcountReportPage() {
           <CardHeader>
             <CardTitle>By Status</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            {report.byStatus.map((row) => (
-              <div key={row.employmentStatus} className="flex justify-between text-sm">
-                <span className="capitalize">{row.employmentStatus.replace("_", " ")}</span>
-                <span className="font-medium">{row.count}</span>
-              </div>
-            ))}
+          <CardContent>
+            <TwoColumnTable
+              keyHeader="Status"
+              valueHeader="Count"
+              rows={report.byStatus.map((row) => ({
+                id: row.employmentStatus,
+                label: row.employmentStatus.replace("_", " "),
+                value: String(row.count),
+              }))}
+            />
           </CardContent>
         </Card>
       </div>
@@ -59,13 +63,16 @@ export default async function HeadcountReportPage() {
         <CardHeader>
           <CardTitle>By Department</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          {report.byDepartment.map((row) => (
-            <div key={row.departmentId ?? "none"} className="flex justify-between text-sm">
-              <span>{row.department || "No Department"}</span>
-              <span className="font-medium">{row.count}</span>
-            </div>
-          ))}
+        <CardContent>
+          <TwoColumnTable
+            keyHeader="Department"
+            valueHeader="Count"
+            rows={report.byDepartment.map((row) => ({
+              id: String(row.departmentId ?? "none"),
+              label: row.department || "No Department",
+              value: String(row.count),
+            }))}
+          />
         </CardContent>
       </Card>
 
@@ -73,13 +80,16 @@ export default async function HeadcountReportPage() {
         <CardHeader>
           <CardTitle>By Location</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          {report.byLocation.map((row) => (
-            <div key={row.locationId ?? "none"} className="flex justify-between text-sm">
-              <span>{row.location || "No Location"}</span>
-              <span className="font-medium">{row.count}</span>
-            </div>
-          ))}
+        <CardContent>
+          <TwoColumnTable
+            keyHeader="Location"
+            valueHeader="Count"
+            rows={report.byLocation.map((row) => ({
+              id: String(row.locationId ?? "none"),
+              label: row.location || "No Location",
+              value: String(row.count),
+            }))}
+          />
         </CardContent>
       </Card>
 

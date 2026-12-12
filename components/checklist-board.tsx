@@ -7,6 +7,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   TRACK_LABELS,
   offboardingKindForViewer,
   offboardingTaskDisplayTitle,
@@ -92,39 +100,49 @@ export function ChecklistBoard({
               {row.completed}/{row.total} · {row.percent}%
             </p>
           </CardHeader>
-          <CardContent className="space-y-2">
-            {row.tasks.map((task) => (
-              <div
-                key={task.id}
-                className="flex items-center justify-between gap-3 border-b last:border-0 py-2"
-              >
-                <div>
-                  <p className="font-medium">
-                    {offboardingTaskDisplayTitle({
-                      title: task.title,
-                      offboardingKind: task.offboardingKind,
-                      canViewTerminationDetails,
-                    })}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {trackLabel(task.track)}
-                    {task.dueDate ? ` · due ${task.dueDate}` : ""}
-                  </p>
-                </div>
-                {task.status === "completed" ? (
-                  <Badge>Done</Badge>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={pending === task.id}
-                    onClick={() => markDone(task.id)}
-                  >
-                    Mark done
-                  </Button>
-                )}
-              </div>
-            ))}
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Task</TableHead>
+                  <TableHead>Track</TableHead>
+                  <TableHead className="text-right">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {row.tasks.map((task) => (
+                  <TableRow key={task.id}>
+                    <TableCell>
+                      <p className="font-medium">
+                        {offboardingTaskDisplayTitle({
+                          title: task.title,
+                          offboardingKind: task.offboardingKind,
+                          canViewTerminationDetails,
+                        })}
+                      </p>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {trackLabel(task.track)}
+                      {task.dueDate ? ` · due ${task.dueDate}` : ""}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {task.status === "completed" ? (
+                        <Badge>Done</Badge>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={pending === task.id}
+                          onClick={() => markDone(task.id)}
+                        >
+                          Mark done
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       ))}
