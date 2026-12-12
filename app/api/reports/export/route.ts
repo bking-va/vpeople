@@ -60,6 +60,7 @@ export async function GET(request: NextRequest) {
         groupBy: searchParams.get("groupBy"),
         filters: parseReportFilters(searchParams),
         viewer,
+        showUsd: searchParams.get("usd") === "1",
       });
       const header = fields;
       let csvData = csvRow(header) + "\n";
@@ -78,6 +79,38 @@ export async function GET(request: NextRequest) {
         return csvResponse(headcountToCsv(await getHeadcountReport()), reportType);
       }
       return csvResponse(turnoverToCsv(await getTurnoverReport()), reportType);
+    }
+
+    if (
+      reportType === "people-by-month" ||
+      reportType === "new-hires" ||
+      reportType === "time-off-liability"
+    ) {
+      if (!isOrgAdmin) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+      const {
+        getPeopleByMonthReport,
+        getAdditionsTerminations,
+        getTimeOffLiabilityReport,
+      } = await import("@/lib/reports/library");
+      const {
+        peopleByMonthToCsv,
+        newHiresToCsv,
+        timeOffLiabilityToCsv,
+      } = await import("@/lib/reports/library-format");
+      if (reportType === "people-by-month") {
+        return csvResponse(peopleByMonthToCsv(await getPeopleByMonthReport()), reportType);
+      }
+      if (reportType === "new-hires") {
+        const data = await getAdditionsTerminations(new Date().getUTCFullYear());
+        return csvResponse(newHiresToCsv(data.additions), reportType);
+      }
+      const includePay = Boolean(viewer.canViewCompensation);
+      return csvResponse(
+        timeOffLiabilityToCsv(await getTimeOffLiabilityReport({ includePay }), includePay),
+        reportType
+      );
     }
 
     if (

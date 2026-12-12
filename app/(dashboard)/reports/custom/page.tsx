@@ -32,6 +32,9 @@ const availableFields = [
   { id: "employmentStatus", label: "Status", category: "Employment" },
   { id: "workPhone", label: "Work Phone", category: "Contact" },
   { id: "mobilePhone", label: "Mobile Phone", category: "Contact" },
+  { id: "payRate", label: "Pay rate", category: "Compensation" },
+  { id: "payCurrency", label: "Pay currency", category: "Compensation" },
+  { id: "payRateUsd", label: "Pay rate (USD)", category: "Compensation" },
 ];
 
 const groupByOptions = [
@@ -63,6 +66,8 @@ export default function CustomReportPage() {
   const [reportName, setReportName] = useState("");
   const [reportDescription, setReportDescription] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [showUsd, setShowUsd] = useState(false);
+  const [fxRateDate, setFxRateDate] = useState<string | null>(null);
 
   const toggleField = (fieldId: string) => {
     setSelectedFields((prev) =>
@@ -82,10 +87,12 @@ export default function CustomReportPage() {
         search,
         hireDateFrom,
         hireDateTo,
+        usd: showUsd ? "1" : "0",
       });
       const response = await fetch(`/api/reports/preview?${params}`);
       const data = await response.json();
       setPreviewData(data.rows || []);
+      setFxRateDate(data.fxRateDate || null);
     } catch (error) {
       console.error("Preview failed:", error);
     } finally {
@@ -102,6 +109,7 @@ export default function CustomReportPage() {
       search,
       hireDateFrom,
       hireDateTo,
+      usd: showUsd ? "1" : "0",
     });
     window.location.href = `/api/reports/export?${params}`;
   };
@@ -247,6 +255,22 @@ export default function CustomReportPage() {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="showUsd"
+                checked={showUsd}
+                onCheckedChange={(checked) => setShowUsd(checked === true)}
+              />
+              <Label htmlFor="showUsd" className="font-normal">
+                Show USD equivalent
+              </Label>
+              {showUsd && fxRateDate ? (
+                <span className="text-xs text-muted-foreground">
+                  Bank of Canada as of {fxRateDate}
+                </span>
+              ) : null}
             </div>
 
             <div className="flex gap-2">
