@@ -51,6 +51,7 @@ import {
   visibleProfileEmail,
 } from "@/lib/authz";
 import { employeeInScope, scopedEmployeeIds } from "@/lib/employee-scope";
+import { isPeopleOps, offboardingTaskVisibleOnProfile } from "@/lib/checklist-match";
 import { countDownlines } from "@/lib/org-chart";
 import { canManageAccessScopes } from "@/lib/access-scopes";
 import { latestRequestsByDocumentIds } from "@/lib/signature-requests";
@@ -360,11 +361,22 @@ export default async function EmployeeProfilePage({
     .from(emergencyContacts)
     .where(eq(emergencyContacts.employeeId, employeeId));
 
-  const tasks = await db
-    .select()
-    .from(employeeTasks)
-    .where(eq(employeeTasks.employeeId, employeeId))
-    .orderBy(employeeTasks.createdAt);
+  const tasks = (
+    await db
+      .select()
+      .from(employeeTasks)
+      .where(eq(employeeTasks.employeeId, employeeId))
+      .orderBy(employeeTasks.createdAt)
+  ).filter((task) =>
+    offboardingTaskVisibleOnProfile({
+      offboardingKind: task.offboardingKind,
+      canViewTerminationDetails: canViewTermDetails,
+      isPeopleOps: isPeopleOps({
+        accessLevel: viewerAccessLevel,
+        canManageUsers: permissions.canManageUsers,
+      }),
+    })
+  );
 
   const statusHistoryRecords = canViewLedger
     ? (

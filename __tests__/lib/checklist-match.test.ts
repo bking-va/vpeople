@@ -2,6 +2,7 @@ import {
   dueDateFromStart,
   isPeopleOps,
   normalizeOffboardingKind,
+  offboardingTaskVisibleOnProfile,
   overdueOpenTasks,
   regionFromCountry,
   templateMatchesChecklist,
@@ -28,9 +29,35 @@ describe("checklist matching", () => {
     expect(regions.has("CA")).toBe(true);
     expect(regions.has("IN")).toBe(true);
     expect(regions.has("US")).toBe(true);
+    const typeSpecific = PEOPLE_OPS_CHECKLIST_TEMPLATES.filter((row) => row.offboardingKind);
+    expect(new Set(typeSpecific.map((row) => row.name))).toEqual(new Set(["Offboarding follow-up"]));
+    expect(new Set(typeSpecific.map((row) => row.description))).toEqual(
+      new Set(["Complete the offboarding follow-up in vPeople."])
+    );
     for (const row of PEOPLE_OPS_CHECKLIST_TEMPLATES) {
       expect(row.name).not.toMatch(/voluntary|involuntary|other-type/i);
     }
+  });
+
+  test("managers without termination access do not see type-specific offboarding tasks", () => {
+    expect(
+      offboardingTaskVisibleOnProfile({
+        offboardingKind: "involuntary",
+        canViewTerminationDetails: false,
+      })
+    ).toBe(false);
+    expect(
+      offboardingTaskVisibleOnProfile({
+        offboardingKind: null,
+        canViewTerminationDetails: false,
+      })
+    ).toBe(true);
+    expect(
+      offboardingTaskVisibleOnProfile({
+        offboardingKind: "voluntary",
+        canViewTerminationDetails: true,
+      })
+    ).toBe(true);
   });
 
   test("matches region-specific offboarding and skips other regions", () => {

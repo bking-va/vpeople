@@ -71,7 +71,7 @@ export const PEOPLE_OPS_CHECKLIST_TEMPLATES: ChecklistTemplateSeed[] = [
   offboarding("people_ops", 14, "Canada ROE packet", "Complete ROE-related steps for a Canada leaver.", "people_ops", 5, "CA", null),
   offboarding("people_ops", 15, "India clearance", "Complete India HQ clearance notes in vPeople.", "people_ops", 5, "IN", null),
   offboarding("people_ops", 16, "US offboarding notes", "Complete US offboarding notes in vPeople.", "people_ops", 5, "US", null),
-  offboarding("people_ops", 17, "Knowledge transfer", "Ask the manager to record a handoff in vPeople.", "manager", 3, null, "voluntary"),
-  offboarding("people_ops", 18, "Access freeze", "Confirm access is frozen on the notice date.", "it", 0, null, "involuntary"),
-  offboarding("people_ops", 19, "Offboarding notes", "Record the offboarding notes on the profile.", "people_ops", 2, null, "other"),
+  offboarding("people_ops", 17, "Offboarding follow-up", "Complete the offboarding follow-up in vPeople.", "manager", 3, null, "voluntary"),
+  offboarding("people_ops", 18, "Offboarding follow-up", "Complete the offboarding follow-up in vPeople.", "it", 0, null, "involuntary"),
+  offboarding("people_ops", 19, "Offboarding follow-up", "Complete the offboarding follow-up in vPeople.", "people_ops", 2, null, "other"),
 ];

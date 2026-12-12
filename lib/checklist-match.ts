@@ -120,6 +120,16 @@ export function checklistProgress(tasks: { status: string }[]): {
   return { total, completed, overdue, percent };
 }
 
+/** Type-specific offboarding tasks stay off profiles that cannot see termination details. */
+export function offboardingTaskVisibleOnProfile(opts: {
+  offboardingKind: string | null | undefined;
+  canViewTerminationDetails: boolean;
+  isPeopleOps?: boolean;
+}): boolean {
+  if (!opts.offboardingKind) return true;
+  return opts.canViewTerminationDetails || opts.isPeopleOps === true;
+}
+
 export function overdueOpenTasks(
   tasks: { status: string; dueDate: string | null }[],
   today: string
