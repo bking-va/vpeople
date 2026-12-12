@@ -18,6 +18,7 @@ import {
   type ChecklistTrack,
   type OffboardingKind,
 } from "@/lib/checklist-match";
+import { canCompleteAssignedTask } from "@/lib/task-completion";
 
 type Executor = Pick<typeof db, "select" | "insert" | "update">;
 
@@ -138,7 +139,7 @@ export async function instantiateChecklist(
 }
 
 export async function markTaskDone(
-  opts: { taskId: number; actorId: number },
+  opts: { taskId: number; actorId: number; isPeopleOps?: boolean },
   executor: Executor = db
 ) {
   const [task] = await executor
@@ -147,6 +148,15 @@ export async function markTaskDone(
     .where(eq(employeeTasks.id, opts.taskId))
     .limit(1);
   if (!task) return { ok: false as const, error: "Task not found", status: 404 };
+  if (
+    !canCompleteAssignedTask({
+      isPeopleOps: opts.isPeopleOps === true,
+      actorId: opts.actorId,
+      assignedToId: task.assignedToId,
+    })
+  ) {
+    return { ok: false as const, error: "Forbidden", status: 403 };
+  }
   if (task.status === "completed") {
     return { ok: true as const, task };
   }

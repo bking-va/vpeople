@@ -5,6 +5,7 @@ import { employeeTasks, employees } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { getSessionUserPermissions } from "@/lib/permissions";
 import { isPeopleOps } from "@/lib/checklist-match";
+import { canCompleteAssignedTask } from "@/lib/task-completion";
 import { markTaskDone } from "@/lib/checklists";
 
 export async function PATCH(
@@ -41,13 +42,18 @@ export async function PATCH(
   }
 
   const permissions = await getSessionUserPermissions(session);
-  const canManage = isPeopleOps({
+  const peopleOps = isPeopleOps({
     accessLevel: actor.accessLevel,
     canManageUsers: permissions.canManageUsers,
     sessionRole: session.user.role,
   });
-  const isOwner = task.assignedToId === actor.id || task.employeeId === actor.id;
-  if (!canManage && !isOwner) {
+  if (
+    !canCompleteAssignedTask({
+      isPeopleOps: peopleOps,
+      actorId: actor.id,
+      assignedToId: task.assignedToId,
+    })
+  ) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -56,7 +62,11 @@ export async function PATCH(
     return NextResponse.json({ error: "Unsupported status" }, { status: 400 });
   }
 
-  const result = await markTaskDone({ taskId, actorId: actor.id });
+  const result = await markTaskDone({
+    taskId,
+    actorId: actor.id,
+    isPeopleOps: peopleOps,
+  });
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }

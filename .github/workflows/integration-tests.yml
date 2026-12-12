@@ -35,6 +35,9 @@ jobs:
       - name: Run checklist matching unit tests
         run: npm test -- --testPathPattern=checklist-match.test
 
+      - name: Run task completion authorization unit tests
+        run: npm test -- --testPathPattern=task-completion.test
+
   test:
     runs-on: ubuntu-latest
 

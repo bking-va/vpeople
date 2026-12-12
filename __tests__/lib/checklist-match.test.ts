@@ -28,6 +28,9 @@ describe("checklist matching", () => {
     expect(regions.has("CA")).toBe(true);
     expect(regions.has("IN")).toBe(true);
     expect(regions.has("US")).toBe(true);
+    for (const row of PEOPLE_OPS_CHECKLIST_TEMPLATES) {
+      expect(row.name).not.toMatch(/voluntary|involuntary|other-type/i);
+    }
   });
 
   test("matches region-specific offboarding and skips other regions", () => {

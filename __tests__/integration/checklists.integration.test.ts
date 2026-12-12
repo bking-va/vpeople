@@ -3,7 +3,7 @@ import { Pool } from "pg";
 import { eq } from "drizzle-orm";
 import { employees, employeeTasks, taskTemplates } from "@/lib/db/schema";
 import { seedChecklistTemplates } from "@/lib/seed-checklist-templates";
-import { instantiateChecklist, loadChecklistBoard } from "@/lib/checklists";
+import { instantiateChecklist, loadChecklistBoard, markTaskDone } from "@/lib/checklists";
 import { PEOPLE_OPS_CHECKLIST_TEMPLATES } from "@/lib/checklist-templates";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -98,5 +98,15 @@ describe("People Ops checklists (Postgres)", () => {
     const row = board.find((item) => item.employeeId === hire.id);
     expect(row?.kind).toBe("onboarding");
     expect(row?.total).toBeGreaterThan(0);
+
+    const hrTask = tasks.find(
+      (task) => task.track === "people_ops" && task.assignedToId !== hire.id
+    );
+    expect(hrTask).toBeTruthy();
+    const denied = await markTaskDone(
+      { taskId: hrTask!.id, actorId: hire.id, isPeopleOps: false },
+      db
+    );
+    expect(denied.ok).toBe(false);
   });
 });
