@@ -9,7 +9,7 @@ import { Mail, Phone, MapPin, Users, Table2, Download } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { PeopleViewSelector } from "@/components/people-view-selector";
-import { visibleDirectoryEmail } from "@/lib/authz";
+import { isPeopleOps, visibleDirectoryEmail } from "@/lib/authz";
 import { getSessionUserPermissions } from "@/lib/permissions";
 import { employeeInScope, scopedEmployeeIds } from "@/lib/employee-scope";
 
@@ -96,6 +96,22 @@ export default async function PeoplePage({
         </div>
         <div className="flex gap-2">
           <PeopleViewSelector views={views} />
+          {isPeopleOps({
+            accessLevel: employee.accessLevel,
+            canManageUsers: permissions.canManageUsers,
+          }) ? (
+            <>
+              <Link href="/ops">
+                <Button variant="outline">Needs action</Button>
+              </Link>
+              <Link href="/people/probation">
+                <Button variant="outline">Probation</Button>
+              </Link>
+              <Link href="/people/upcoming-hires">
+                <Button variant="outline">Upcoming hires</Button>
+              </Link>
+            </>
+          ) : null}
           <Link href="/people/directory">
             <Button variant="outline">
               <Table2 className="mr-2 h-4 w-4" />
