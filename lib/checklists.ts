@@ -228,6 +228,7 @@ export async function loadChecklistBoard(
       dueDate: row.task.dueDate,
       track: row.task.track,
       assignedToId: row.task.assignedToId,
+      offboardingKind: row.task.offboardingKind,
     });
   }
 

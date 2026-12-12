@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { employees } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { getSessionUserPermissions } from "@/lib/permissions";
-import { isPeopleOps } from "@/lib/checklist-match";
+import { canViewTerminationDetails } from "@/lib/authz";
+import { isPeopleOps, redactChecklistBoardRows } from "@/lib/checklist-match";
 import { loadChecklistBoard } from "@/lib/checklists";
 import { ChecklistBoard } from "@/components/checklist-board";
 
@@ -31,7 +32,14 @@ export default async function ChecklistBoardPage() {
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const rows = await loadChecklistBoard(today);
+  const canViewTermDetails = canViewTerminationDetails({
+    isViewingSelf: false,
+    canViewSensitivePersonalInfo: permissions.canViewSensitivePersonalInfo === true,
+  });
+  const rows = redactChecklistBoardRows(
+    await loadChecklistBoard(today),
+    canViewTermDetails
+  );
 
   return (
     <div className="space-y-6">
@@ -42,7 +50,7 @@ export default async function ChecklistBoardPage() {
           does not email employees.
         </p>
       </div>
-      <ChecklistBoard rows={rows} />
+      <ChecklistBoard rows={rows} canViewTerminationDetails={canViewTermDetails} />
     </div>
   );
 }

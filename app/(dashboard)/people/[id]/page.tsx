@@ -51,7 +51,11 @@ import {
   visibleProfileEmail,
 } from "@/lib/authz";
 import { employeeInScope, scopedEmployeeIds } from "@/lib/employee-scope";
-import { isPeopleOps, offboardingTaskVisibleOnProfile } from "@/lib/checklist-match";
+import {
+  isPeopleOps,
+  offboardingTaskDisplayTitle,
+  offboardingTaskVisibleOnProfile,
+} from "@/lib/checklist-match";
 import { countDownlines } from "@/lib/org-chart";
 import { canManageAccessScopes } from "@/lib/access-scopes";
 import { latestRequestsByDocumentIds } from "@/lib/signature-requests";
@@ -1178,7 +1182,13 @@ export default async function EmployeeProfilePage({
                   {tasks.map((task) => (
                     <div key={task.id} className="flex items-center justify-between border-b pb-2">
                       <div>
-                        <p className="font-medium">{task.title}</p>
+                        <p className="font-medium">
+                          {offboardingTaskDisplayTitle({
+                            title: task.title,
+                            offboardingKind: task.offboardingKind,
+                            canViewTerminationDetails: canViewTermDetails,
+                          })}
+                        </p>
                         <p className="text-sm text-muted-foreground">
                           {task.taskType} • Due: {formatDate(task.dueDate)}
                         </p>

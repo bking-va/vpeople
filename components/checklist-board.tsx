@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   TRACK_LABELS,
+  offboardingKindForViewer,
+  offboardingTaskDisplayTitle,
   type ChecklistBoardRow,
   type ChecklistTrack,
 } from "@/lib/checklist-match";
@@ -19,7 +21,13 @@ function trackLabel(track: string | null): string {
   return "Untracked";
 }
 
-export function ChecklistBoard({ rows }: { rows: ChecklistBoardRow[] }) {
+export function ChecklistBoard({
+  rows,
+  canViewTerminationDetails = false,
+}: {
+  rows: ChecklistBoardRow[];
+  canViewTerminationDetails?: boolean;
+}) {
   const router = useRouter();
   const [pending, setPending] = useState<number | null>(null);
 
@@ -64,8 +72,16 @@ export function ChecklistBoard({ rows }: { rows: ChecklistBoardRow[] }) {
               <div className="flex flex-wrap gap-2 mt-2">
                 <Badge variant="outline">{row.kind}</Badge>
                 {row.region ? <Badge variant="secondary">{row.region}</Badge> : null}
-                {row.offboardingKind ? (
-                  <Badge variant="secondary">{row.offboardingKind}</Badge>
+                {offboardingKindForViewer({
+                  offboardingKind: row.offboardingKind,
+                  canViewTerminationDetails,
+                }) ? (
+                  <Badge variant="secondary">
+                    {offboardingKindForViewer({
+                      offboardingKind: row.offboardingKind,
+                      canViewTerminationDetails,
+                    })}
+                  </Badge>
                 ) : null}
                 {row.overdue > 0 ? (
                   <Badge variant="destructive">{row.overdue} overdue</Badge>
@@ -83,7 +99,13 @@ export function ChecklistBoard({ rows }: { rows: ChecklistBoardRow[] }) {
                 className="flex items-center justify-between gap-3 border-b last:border-0 py-2"
               >
                 <div>
-                  <p className="font-medium">{task.title}</p>
+                  <p className="font-medium">
+                    {offboardingTaskDisplayTitle({
+                      title: task.title,
+                      offboardingKind: task.offboardingKind,
+                      canViewTerminationDetails,
+                    })}
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     {trackLabel(task.track)}
                     {task.dueDate ? ` · due ${task.dueDate}` : ""}

@@ -7,6 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { canViewTerminationDetails } from "@/lib/authz";
+import { getUserPermissionsByEmployeeId } from "@/lib/permissions";
+import {
+  isPeopleOps,
+  offboardingTaskDisplayTitle,
+  offboardingTaskVisibleOnProfile,
+} from "@/lib/checklist-match";
 
 export default async function TasksPage() {
   const session = await auth();
@@ -16,23 +23,55 @@ export default async function TasksPage() {
   }
 
   const employeeId = session.user.employeeId;
+  const [actor] = await db
+    .select({ accessLevel: employees.accessLevel })
+    .from(employees)
+    .where(eq(employees.id, employeeId))
+    .limit(1);
+  const permissions = await getUserPermissionsByEmployeeId(employeeId);
+  const peopleOps = isPeopleOps({
+    accessLevel: actor?.accessLevel,
+    canManageUsers: permissions.canManageUsers,
+    sessionRole: session.user.role,
+  });
 
-  const myTasks = await db
-    .select({
-      task: employeeTasks,
-      employee: employees,
-    })
-    .from(employeeTasks)
-    .leftJoin(employees, eq(employeeTasks.employeeId, employees.id))
-    .where(
-      or(
-        eq(employeeTasks.employeeId, employeeId),
-        eq(employeeTasks.assignedToId, employeeId)
+  const myTasks = (
+    await db
+      .select({
+        task: employeeTasks,
+        employee: employees,
+      })
+      .from(employeeTasks)
+      .leftJoin(employees, eq(employeeTasks.employeeId, employees.id))
+      .where(
+        or(
+          eq(employeeTasks.employeeId, employeeId),
+          eq(employeeTasks.assignedToId, employeeId)
+        )
       )
-    );
+  ).filter((item) =>
+    offboardingTaskVisibleOnProfile({
+      offboardingKind:
+        item.task.taskType === "offboarding" ? item.task.offboardingKind : null,
+      canViewTerminationDetails: canViewTerminationDetails({
+        isViewingSelf: item.task.employeeId === employeeId,
+        canViewSensitivePersonalInfo: permissions.canViewSensitivePersonalInfo === true,
+      }),
+      isPeopleOps: peopleOps,
+    })
+  );
 
   const onboardingTasks = myTasks.filter((t) => t.task.taskType === "onboarding");
   const offboardingTasks = myTasks.filter((t) => t.task.taskType === "offboarding");
+  const titleFor = (task: (typeof myTasks)[number]["task"]) =>
+    offboardingTaskDisplayTitle({
+      title: task.title,
+      offboardingKind: task.taskType === "offboarding" ? task.offboardingKind : null,
+      canViewTerminationDetails: canViewTerminationDetails({
+        isViewingSelf: task.employeeId === employeeId,
+        canViewSensitivePersonalInfo: permissions.canViewSensitivePersonalInfo === true,
+      }),
+    });
 
   return (
     <div className="space-y-6">
@@ -64,7 +103,7 @@ export default async function TasksPage() {
                     <div key={task.id} className="border-b pb-3 last:border-0">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
-                          <p className="font-medium">{task.title}</p>
+                          <p className="font-medium">{titleFor(task)}</p>
                           <p className="text-sm text-muted-foreground">
                             For:{" "}
                             <Link
@@ -124,7 +163,7 @@ export default async function TasksPage() {
                     <div key={task.id} className="border-b pb-3 last:border-0">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
-                          <p className="font-medium">{task.title}</p>
+                          <p className="font-medium">{titleFor(task)}</p>
                           <p className="text-sm text-muted-foreground">
                             For:{" "}
                             <Link

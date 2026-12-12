@@ -1,11 +1,13 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { taskTemplates } from "@/lib/db/schema";
+import { employeeTasks, taskTemplates } from "@/lib/db/schema";
 import { PEOPLE_OPS_CHECKLIST_TEMPLATES } from "@/lib/checklist-templates";
+
+type SeedExecutor = Pick<typeof db, "select" | "insert" | "update">;
 
 /** Idempotent template definitions. Never inserts employee_tasks. */
 export async function seedChecklistTemplates(
-  executor: Pick<typeof db, "select" | "insert"> = db
+  executor: SeedExecutor = db
 ): Promise<{ inserted: number; skipped: number }> {
   let inserted = 0;
   let skipped = 0;
@@ -15,12 +17,32 @@ export async function seedChecklistTemplates(
       .from(taskTemplates)
       .where(
         and(
-          sql`lower(${taskTemplates.name}) = ${template.name.toLowerCase()}`,
-          eq(taskTemplates.taskType, template.taskType)
+          eq(taskTemplates.taskType, template.taskType),
+          eq(taskTemplates.orderIndex, template.orderIndex)
         )
       )
       .limit(1);
     if (existing.length > 0) {
+      await executor
+        .update(taskTemplates)
+        .set({
+          name: template.name,
+          description: template.description,
+          assignedToRole: template.assignedToRole,
+          dueDaysFromStart: template.dueDaysFromStart,
+          track: template.track,
+          region: template.region,
+          offboardingKind: template.offboardingKind,
+          updatedAt: new Date(),
+        })
+        .where(eq(taskTemplates.id, existing[0].id));
+      await executor
+        .update(employeeTasks)
+        .set({
+          title: template.name,
+          description: template.description,
+        })
+        .where(eq(employeeTasks.templateId, existing[0].id));
       skipped += 1;
       continue;
     }

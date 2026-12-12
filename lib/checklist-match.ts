@@ -120,6 +120,8 @@ export function checklistProgress(tasks: { status: string }[]): {
   return { total, completed, overdue, percent };
 }
 
+export const TYPE_SPECIFIC_OFFBOARDING_TITLE = "Offboarding follow-up";
+
 /** Type-specific offboarding tasks stay off profiles that cannot see termination details. */
 export function offboardingTaskVisibleOnProfile(opts: {
   offboardingKind: string | null | undefined;
@@ -128,6 +130,52 @@ export function offboardingTaskVisibleOnProfile(opts: {
 }): boolean {
   if (!opts.offboardingKind) return true;
   return opts.canViewTerminationDetails || opts.isPeopleOps === true;
+}
+
+/** Stored titles may still name a departure type; unauthorized viewers only see a generic label. */
+export function offboardingTaskDisplayTitle(opts: {
+  title: string;
+  offboardingKind: string | null | undefined;
+  canViewTerminationDetails: boolean;
+}): string {
+  if (!opts.offboardingKind) return opts.title;
+  if (!opts.canViewTerminationDetails) return TYPE_SPECIFIC_OFFBOARDING_TITLE;
+  return opts.title;
+}
+
+/** Termination type is withheld unless the viewer may see termination details. */
+export function offboardingKindForViewer(opts: {
+  offboardingKind: string | null | undefined;
+  canViewTerminationDetails: boolean;
+}): string | null {
+  if (!opts.offboardingKind) return null;
+  if (!opts.canViewTerminationDetails) return null;
+  return opts.offboardingKind;
+}
+
+export function redactChecklistBoardRows(
+  rows: ChecklistBoardRow[],
+  canViewTerminationDetails: boolean
+): ChecklistBoardRow[] {
+  return rows.map((row) => ({
+    ...row,
+    offboardingKind: offboardingKindForViewer({
+      offboardingKind: row.offboardingKind,
+      canViewTerminationDetails,
+    }),
+    tasks: row.tasks.map((task) => ({
+      ...task,
+      title: offboardingTaskDisplayTitle({
+        title: task.title,
+        offboardingKind: task.offboardingKind,
+        canViewTerminationDetails,
+      }),
+      offboardingKind: offboardingKindForViewer({
+        offboardingKind: task.offboardingKind,
+        canViewTerminationDetails,
+      }),
+    })),
+  }));
 }
 
 export function overdueOpenTasks(
@@ -160,5 +208,6 @@ export type ChecklistBoardRow = {
     dueDate: string | null;
     track: string | null;
     assignedToId: number | null;
+    offboardingKind: string | null;
   }>;
 };

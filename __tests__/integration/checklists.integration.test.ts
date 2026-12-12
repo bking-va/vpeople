@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { eq } from "drizzle-orm";
-import { employees, employeeTasks, taskTemplates } from "@/lib/db/schema";
+import { eq, inArray } from "drizzle-orm";
+import { auditLogs, employees, employeeTasks, taskTemplates } from "@/lib/db/schema";
 import { seedChecklistTemplates } from "@/lib/seed-checklist-templates";
 import { instantiateChecklist, loadChecklistBoard, markTaskDone } from "@/lib/checklists";
 import { PEOPLE_OPS_CHECKLIST_TEMPLATES } from "@/lib/checklist-templates";
@@ -17,6 +17,9 @@ describe("People Ops checklists (Postgres)", () => {
     try {
       for (const id of ids.tasks) {
         await db.delete(employeeTasks).where(eq(employeeTasks.id, id));
+      }
+      if (ids.employees.length > 0) {
+        await db.delete(auditLogs).where(inArray(auditLogs.employeeId, ids.employees));
       }
       for (const id of ids.employees) {
         await db.delete(employees).where(eq(employees.id, id));

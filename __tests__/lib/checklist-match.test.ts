@@ -1,9 +1,13 @@
 import {
+  TYPE_SPECIFIC_OFFBOARDING_TITLE,
   dueDateFromStart,
   isPeopleOps,
   normalizeOffboardingKind,
+  offboardingKindForViewer,
+  offboardingTaskDisplayTitle,
   offboardingTaskVisibleOnProfile,
   overdueOpenTasks,
+  redactChecklistBoardRows,
   regionFromCountry,
   templateMatchesChecklist,
 } from "@/lib/checklist-match";
@@ -58,6 +62,53 @@ describe("checklist matching", () => {
         canViewTerminationDetails: true,
       })
     ).toBe(true);
+  });
+
+  test("assigned-task and board views hide termination type without access", () => {
+    expect(
+      offboardingKindForViewer({
+        offboardingKind: "involuntary",
+        canViewTerminationDetails: false,
+      })
+    ).toBeNull();
+    expect(
+      offboardingKindForViewer({
+        offboardingKind: "voluntary",
+        canViewTerminationDetails: true,
+      })
+    ).toBe("voluntary");
+    const redacted = redactChecklistBoardRows(
+      [
+        {
+          employeeId: 1,
+          employeeName: "Ada",
+          kind: "offboarding",
+          region: "CA",
+          offboardingKind: "involuntary",
+          total: 1,
+          completed: 0,
+          overdue: 0,
+          percent: 0,
+          tasks: [],
+        },
+      ],
+      false
+    );
+    expect(redacted[0].offboardingKind).toBeNull();
+    expect(
+      new Set(
+        PEOPLE_OPS_CHECKLIST_TEMPLATES.filter((row) => row.offboardingKind).map(
+          (row) => row.assignedToRole
+        )
+      )
+    ).toEqual(new Set(["people_ops"]));
+    expect(
+      offboardingTaskDisplayTitle({
+        title: "Involuntary access freeze",
+        offboardingKind: "involuntary",
+        canViewTerminationDetails: false,
+      })
+    ).toBe(TYPE_SPECIFIC_OFFBOARDING_TITLE);
   });
 
   test("matches region-specific offboarding and skips other regions", () => {
