@@ -32,6 +32,20 @@ export function isPeopleOps(opts: {
   );
 }
 
+/** Type-dependent offboarding creation needs termination-detail access; kind is never client-chosen. */
+export function offboardingKindForChecklistCreate(opts: {
+  kind: "onboarding" | "offboarding";
+  canViewTerminationDetails: boolean;
+  storedTerminationType?: string | null;
+}): { ok: true; offboardingKind?: OffboardingKind } | { ok: false } {
+  if (opts.kind !== "offboarding") return { ok: true };
+  if (!opts.canViewTerminationDetails) return { ok: false };
+  return {
+    ok: true,
+    offboardingKind: normalizeOffboardingKind(opts.storedTerminationType),
+  };
+}
+
 export function normalizeOffboardingKind(
   value: string | null | undefined
 ): OffboardingKind {

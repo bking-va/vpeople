@@ -4,7 +4,12 @@ import { db } from "@/lib/db";
 import { employees } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { getSessionUserPermissions } from "@/lib/permissions";
-import { isPeopleOps, normalizeOffboardingKind, regionFromCountry } from "@/lib/checklist-match";
+import { canViewTerminationDetails } from "@/lib/authz";
+import {
+  isPeopleOps,
+  offboardingKindForChecklistCreate,
+  regionFromCountry,
+} from "@/lib/checklist-match";
 import { instantiateChecklist } from "@/lib/checklists";
 
 export async function POST(request: NextRequest) {
@@ -41,16 +46,30 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const [subject] = await db
+    .select({ terminationType: employees.terminationType })
+    .from(employees)
+    .where(eq(employees.id, employeeId))
+    .limit(1);
+  const kindChoice = offboardingKindForChecklistCreate({
+    kind,
+    canViewTerminationDetails: canViewTerminationDetails({
+      isViewingSelf: false,
+      canViewSensitivePersonalInfo: permissions.canViewSensitivePersonalInfo === true,
+    }),
+    storedTerminationType: subject?.terminationType,
+  });
+  if (!kindChoice.ok) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const result = await instantiateChecklist({
     employeeId,
     actorId: actor.id,
     kind,
     startDate,
     region: body.region ? regionFromCountry(body.region) : undefined,
-    offboardingKind:
-      kind === "offboarding"
-        ? normalizeOffboardingKind(body.offboardingKind)
-        : undefined,
+    offboardingKind: kindChoice.offboardingKind,
   });
 
   return NextResponse.json({ created: result.created });

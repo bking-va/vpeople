@@ -3,6 +3,7 @@ import {
   dueDateFromStart,
   isPeopleOps,
   normalizeOffboardingKind,
+  offboardingKindForChecklistCreate,
   offboardingKindForViewer,
   offboardingTaskDisplayTitle,
   offboardingTaskVisibleOnProfile,
@@ -178,6 +179,29 @@ describe("checklist matching", () => {
         "2026-01-02"
       )
     ).toBe(1);
+  });
+
+  test("offboarding checklist creation ignores client type and needs termination access", () => {
+    expect(
+      offboardingKindForChecklistCreate({
+        kind: "offboarding",
+        canViewTerminationDetails: false,
+        storedTerminationType: "voluntary",
+      })
+    ).toEqual({ ok: false });
+    expect(
+      offboardingKindForChecklistCreate({
+        kind: "offboarding",
+        canViewTerminationDetails: true,
+        storedTerminationType: "involuntary",
+      })
+    ).toEqual({ ok: true, offboardingKind: "involuntary" });
+    expect(
+      offboardingKindForChecklistCreate({
+        kind: "onboarding",
+        canViewTerminationDetails: false,
+      })
+    ).toEqual({ ok: true });
   });
 
   test("People Ops is full_admin or canManageUsers", () => {
