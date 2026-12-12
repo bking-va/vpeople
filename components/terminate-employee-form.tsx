@@ -25,6 +25,8 @@ interface TerminateEmployeeFormProps {
     email: string;
     jobTitle: string | null;
   };
+  directReports: Array<{ id: number; firstName: string; lastName: string; jobTitle: string | null }>;
+  managers: Array<{ id: number; firstName: string; lastName: string }>;
 }
 
 interface TerminationReason {
@@ -35,7 +37,11 @@ interface TerminationReason {
   isActive: boolean;
 }
 
-export function TerminateEmployeeForm({ employee }: TerminateEmployeeFormProps) {
+export function TerminateEmployeeForm({
+  employee,
+  directReports,
+  managers,
+}: TerminateEmployeeFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [reasons, setReasons] = useState<TerminationReason[]>([]);
@@ -44,6 +50,7 @@ export function TerminateEmployeeForm({ employee }: TerminateEmployeeFormProps) 
     terminationType: "voluntary",
     terminationReasonId: "",
     notes: "",
+    newManagerId: "",
   });
 
   useEffect(() => {
@@ -72,6 +79,10 @@ export function TerminateEmployeeForm({ employee }: TerminateEmployeeFormProps) 
       alert("Select a termination reason");
       return;
     }
+    if (directReports.length > 0 && !formData.newManagerId) {
+      alert("Reassign direct reports before terminating");
+      return;
+    }
 
     if (
       !confirm(
@@ -91,6 +102,9 @@ export function TerminateEmployeeForm({ employee }: TerminateEmployeeFormProps) 
           terminationType: formData.terminationType,
           terminationReasonId: Number(formData.terminationReasonId),
           notes: formData.notes,
+          newManagerId: formData.newManagerId
+            ? Number(formData.newManagerId)
+            : null,
         }),
       });
 
@@ -182,6 +196,33 @@ export function TerminateEmployeeForm({ employee }: TerminateEmployeeFormProps) 
               </p>
             )}
           </div>
+
+          {directReports.length > 0 && (
+            <div className="space-y-2">
+              <Label htmlFor="newManagerId">Reassign direct reports *</Label>
+              <p className="text-sm text-muted-foreground">
+                {directReports.length} current report
+                {directReports.length === 1 ? "" : "s"} must move to another manager.
+              </p>
+              <Select
+                value={formData.newManagerId}
+                onValueChange={(value) => updateField("newManagerId", value)}
+              >
+                <SelectTrigger id="newManagerId">
+                  <SelectValue placeholder="Select a manager" />
+                </SelectTrigger>
+                <SelectContent>
+                  {managers
+                    .filter((row) => row.id !== employee.id)
+                    .map((row) => (
+                      <SelectItem key={row.id} value={String(row.id)}>
+                        {row.firstName} {row.lastName}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="notes">Notes (Internal)</Label>

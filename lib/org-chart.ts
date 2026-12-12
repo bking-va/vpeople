@@ -14,7 +14,34 @@ export type OrgChartEmployee = OrgChartPerson & {
   lastName: string;
   preferredName: string | null;
   email: string;
+  departmentId?: number | null;
+  locationId?: number | null;
+  divisionId?: number | null;
 };
+
+export type OrgChartFilters = {
+  departmentId?: number | null;
+  locationId?: number | null;
+  divisionId?: number | null;
+};
+
+export function filterOrgEmployees<T extends OrgChartEmployee>(
+  people: T[],
+  filters: OrgChartFilters
+): T[] {
+  return people.filter((person) => {
+    if (filters.departmentId && person.departmentId !== filters.departmentId) {
+      return false;
+    }
+    if (filters.locationId && person.locationId !== filters.locationId) {
+      return false;
+    }
+    if (filters.divisionId && person.divisionId !== filters.divisionId) {
+      return false;
+    }
+    return true;
+  });
+}
 
 export type OrgChartOrphanReason =
   | "no_manager"

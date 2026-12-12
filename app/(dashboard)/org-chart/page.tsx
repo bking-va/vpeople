@@ -1,11 +1,10 @@
 import { db } from "@/lib/db";
-import { employees } from "@/lib/db/schema";
+import { employees, departments, locations, divisions } from "@/lib/db/schema";
 import { eq, not } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { visibleDirectoryEmail } from "@/lib/authz";
-import { OrgChartTree } from "@/components/org-chart-tree";
-import { buildOrgChart } from "@/lib/org-chart";
+import { OrgChartExplorer } from "@/components/org-chart-filters";
 
 export default async function OrgChartPage() {
   const session = await auth();
@@ -23,19 +22,25 @@ export default async function OrgChartPage() {
       email: employees.email,
       managerId: employees.managerId,
       employmentStatus: employees.employmentStatus,
+      departmentId: employees.departmentId,
+      locationId: employees.locationId,
+      divisionId: employees.divisionId,
     })
     .from(employees)
     .where(not(eq(employees.employmentStatus, "terminated")));
 
-  const forest = buildOrgChart(
-    rows.map((emp) => ({
-      ...emp,
-      email:
-        visibleDirectoryEmail(emp.email, {
-          isSelf: emp.id === session.user.employeeId,
-        }) || "",
-    }))
-  );
+  const people = rows.map((emp) => ({
+    ...emp,
+    email:
+      visibleDirectoryEmail(emp.email, {
+        isSelf: emp.id === session.user.employeeId,
+      }) || "",
+  }));
+  const [depts, locs, divs] = await Promise.all([
+    db.select({ id: departments.id, name: departments.name }).from(departments),
+    db.select({ id: locations.id, name: locations.name }).from(locations),
+    db.select({ id: divisions.id, name: divisions.name }).from(divisions),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -44,7 +49,12 @@ export default async function OrgChartPage() {
         <p className="text-muted-foreground">Company reporting structure</p>
       </div>
 
-      <OrgChartTree forest={forest} />
+      <OrgChartExplorer
+        people={people}
+        departments={depts}
+        locations={locs}
+        divisions={divs}
+      />
     </div>
   );
 }

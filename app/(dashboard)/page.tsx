@@ -34,6 +34,10 @@ import { getWhosOut } from "@/lib/whos-out";
 import { isOutOnDate } from "@/lib/date-overlap";
 import { getTurnoverReport } from "@/lib/reports/turnover";
 import { getPeopleWithoutRaise } from "@/lib/reports/standard";
+import { isPeopleOps } from "@/lib/authz";
+import { getSessionUserPermissions } from "@/lib/permissions";
+import { listNeedsAction } from "@/lib/needs-action";
+import { NeedsActionList } from "@/components/needs-action-list";
 
 export default async function HomePage() {
   const session = await auth();
@@ -230,6 +234,21 @@ export default async function HomePage() {
     )
     .limit(5);
 
+  const permissions = await getSessionUserPermissions(session);
+  const peopleOps = isPeopleOps({
+    accessLevel: currentEmployee.accessLevel,
+    canManageUsers: permissions.canManageUsers,
+  });
+  const needsActionItems = peopleOps
+    ? await listNeedsAction({
+        viewer: {
+          employeeId: currentEmployee.id,
+          accessLevel: currentEmployee.accessLevel,
+          canManageUsers: permissions.canManageUsers,
+        },
+      })
+    : [];
+
   const turnover = isAdmin ? await getTurnoverReport() : null;
   const peopleWithoutRaise = isAdmin ? await getPeopleWithoutRaise() : [];
 
@@ -374,6 +393,26 @@ export default async function HomePage() {
         </h1>
         <p className="text-muted-foreground">Here&apos;s what&apos;s happening today</p>
       </div>
+
+      {peopleOps && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Needs action</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                People Ops queue · {needsActionItems.length} item
+                {needsActionItems.length === 1 ? "" : "s"}
+              </p>
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/ops">Open queue</Link>
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <NeedsActionList items={needsActionItems.slice(0, 8)} />
+          </CardContent>
+        </Card>
+      )}
 
       {activeAnnouncements.length > 0 && (
         <Card>
