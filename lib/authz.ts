@@ -40,6 +40,14 @@ export function canManageHiring(opts: {
   );
 }
 
+/** People Ops queues, checklists, and in-app lists. Not viewing roles. */
+export function isPeopleOps(opts: {
+  accessLevel: AccessLevel;
+  canManageUsers?: boolean;
+}) {
+  return isFullAdmin(opts.accessLevel) || opts.canManageUsers === true;
+}
+
 export function canViewImmigrationNumbers(opts: {
   isViewingSelf: boolean;
   canViewSensitivePersonalInfo: boolean;

@@ -4,6 +4,7 @@ import {
   buildOrgChart,
   countDownlines,
   employeeDisplayName,
+  filterOrgEmployees,
   formatDownlineSummary,
   isCeoJobTitle,
   isCurrentEmploymentStatus,
@@ -400,10 +401,16 @@ describe("buildOrgChart", () => {
       join(__dirname, "../../app/(dashboard)/org-chart/page.tsx"),
       "utf8"
     );
-    expect(src).toMatch(/buildOrgChart\(/);
+    expect(src).toMatch(/OrgChartExplorer/);
     expect(src).toMatch(/employmentStatus, "terminated"/);
     expect(src).not.toMatch(/roots\.push/);
     expect(src).not.toMatch(/employeeNumber/);
+    const explorer = readFileSync(
+      join(__dirname, "../../components/org-chart-filters.tsx"),
+      "utf8"
+    );
+    expect(explorer).toMatch(/buildOrgChart\(/);
+    expect(explorer).toMatch(/filterOrgEmployees\(/);
   });
 
   it("handles an empty roster", () => {
@@ -702,6 +709,17 @@ describe("countDownlines", () => {
       },
     ]);
     expect(counts.get(1)).toEqual({ directReports: 1, totalDownline: 1 });
+  });
+
+  it("filters the org chart by department, location, and division", () => {
+    const people = [
+      emp({ id: 1, departmentId: 10, locationId: 1, divisionId: 2, managerId: null, jobTitle: "CEO" }),
+      emp({ id: 2, departmentId: 11, locationId: 1, divisionId: 2, managerId: 1 }),
+      emp({ id: 3, departmentId: 10, locationId: 2, divisionId: 3, managerId: 1 }),
+    ];
+    expect(filterOrgEmployees(people, { departmentId: 10 }).map((row) => row.id)).toEqual([1, 3]);
+    expect(filterOrgEmployees(people, { locationId: 1 }).map((row) => row.id)).toEqual([1, 2]);
+    expect(filterOrgEmployees(people, { divisionId: 3 }).map((row) => row.id)).toEqual([3]);
   });
 
   it("counts from the profile page's manager graph helper, not a raw unfiltered query", () => {
