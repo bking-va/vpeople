@@ -288,10 +288,6 @@ export default async function EmployeeProfilePage({
     : { roeCode: null, terminationType: null };
 
   const fxRates = canViewCompensation ? await getLatestFxRates() : new Map();
-  const timelineEvents = await getEmployeeTimeline({
-    employeeId,
-    canViewCompensation,
-  });
 
   const compensationTableRows = canViewCompensation
     ? await db
@@ -393,6 +389,13 @@ export default async function EmployeeProfilePage({
     isViewingSelf,
     canManageUsers: permissions.canManageUsers,
     accessLevel: viewerAccessLevel,
+  });
+  const timelineEvents = await getEmployeeTimeline({
+    employeeId,
+    canViewCompensation,
+    canViewDocuments: canViewDocs,
+    canViewStatusHistory: canViewLedger,
+    canViewTerminationDetails: canViewTermDetails,
   });
   const employeeDocs = canViewDocs
     ? await db

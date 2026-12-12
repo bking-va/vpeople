@@ -1,4 +1,9 @@
-import { compensationTimelineDetail, mergeTimelineEvents, type TimelineEvent } from "@/lib/timeline-events";
+import {
+  compensationTimelineDetail,
+  includeTimelineKind,
+  mergeTimelineEvents,
+  type TimelineEvent,
+} from "@/lib/timeline-events";
 import { allowedInlineProfilePatch, canInlineEditProfile } from "@/lib/inline-profile";
 
 describe("timeline merge", () => {
@@ -15,6 +20,28 @@ describe("timeline merge", () => {
       "doc-1",
       "hire",
     ]);
+  });
+
+  test("managers without document access do not get document or signature events", () => {
+    const access = {
+      canViewCompensation: false,
+      canViewDocuments: false,
+      canViewStatusHistory: true,
+    };
+    expect(includeTimelineKind("document", access)).toBe(false);
+    expect(includeTimelineKind("signature", access)).toBe(false);
+    expect(includeTimelineKind("status", access)).toBe(true);
+    expect(includeTimelineKind("job", access)).toBe(true);
+  });
+
+  test("regional viewers without ledger access do not get status history", () => {
+    expect(
+      includeTimelineKind("status", {
+        canViewCompensation: false,
+        canViewDocuments: false,
+        canViewStatusHistory: false,
+      })
+    ).toBe(false);
   });
 
   test("compensation detail is omitted without pay visibility", () => {

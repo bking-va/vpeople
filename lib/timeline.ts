@@ -9,8 +9,10 @@ import {
   jobHistory,
 } from "@/lib/db/schema";
 import { formatEmploymentStatus } from "@/lib/utils/formatters";
+import { redactTerminationDetails } from "@/lib/authz";
 import {
   compensationTimelineDetail,
+  includeTimelineKind,
   mergeTimelineEvents,
   type TimelineEvent,
 } from "@/lib/timeline-events";
@@ -21,6 +23,9 @@ export { compensationTimelineDetail, mergeTimelineEvents };
 export async function getEmployeeTimeline(opts: {
   employeeId: number;
   canViewCompensation: boolean;
+  canViewDocuments: boolean;
+  canViewStatusHistory: boolean;
+  canViewTerminationDetails: boolean;
 }): Promise<TimelineEvent[]> {
   const [employee] = await db
     .select({
@@ -60,22 +65,25 @@ export async function getEmployeeTimeline(opts: {
     });
   }
 
-  const statuses = await db
-    .select()
-    .from(employmentStatusHistory)
-    .where(eq(employmentStatusHistory.employeeId, opts.employeeId))
-    .orderBy(desc(employmentStatusHistory.effectiveDate));
-  for (const row of statuses) {
-    events.push({
-      id: `status-${row.id}`,
-      date: row.effectiveDate,
-      kind: "status",
-      title: formatEmploymentStatus(row.status),
-      detail: row.changeType?.replaceAll("_", " ") || row.comment,
-    });
+  if (includeTimelineKind("status", opts)) {
+    const statuses = await db
+      .select()
+      .from(employmentStatusHistory)
+      .where(eq(employmentStatusHistory.employeeId, opts.employeeId))
+      .orderBy(desc(employmentStatusHistory.effectiveDate));
+    for (const row of statuses) {
+      const visible = redactTerminationDetails(row, opts.canViewTerminationDetails);
+      events.push({
+        id: `status-${row.id}`,
+        date: visible.effectiveDate,
+        kind: "status",
+        title: formatEmploymentStatus(visible.status),
+        detail: visible.changeType?.replaceAll("_", " ") || visible.comment,
+      });
+    }
   }
 
-  if (opts.canViewCompensation) {
+  if (includeTimelineKind("compensation", opts)) {
     const comps = await db
       .select({
         id: compensationHistory.id,
@@ -100,32 +108,34 @@ export async function getEmployeeTimeline(opts: {
     }
   }
 
-  const docs = await db
-    .select({
-      id: documents.id,
-      title: documents.title,
-      status: documents.status,
-      createdAt: documents.createdAt,
-      signedAt: documents.signedAt,
-    })
-    .from(documents)
-    .where(eq(documents.employeeId, opts.employeeId));
-  for (const row of docs) {
-    events.push({
-      id: `doc-${row.id}`,
-      date: row.createdAt.toISOString().slice(0, 10),
-      kind: "document",
-      title: row.title,
-      detail: row.status.replaceAll("_", " "),
-    });
-    if (row.signedAt) {
+  if (includeTimelineKind("document", opts)) {
+    const docs = await db
+      .select({
+        id: documents.id,
+        title: documents.title,
+        status: documents.status,
+        createdAt: documents.createdAt,
+        signedAt: documents.signedAt,
+      })
+      .from(documents)
+      .where(eq(documents.employeeId, opts.employeeId));
+    for (const row of docs) {
       events.push({
-        id: `sign-${row.id}`,
-        date: row.signedAt.toISOString().slice(0, 10),
-        kind: "signature",
-        title: `Signed: ${row.title}`,
-        detail: null,
+        id: `doc-${row.id}`,
+        date: row.createdAt.toISOString().slice(0, 10),
+        kind: "document",
+        title: row.title,
+        detail: row.status.replaceAll("_", " "),
       });
+      if (row.signedAt) {
+        events.push({
+          id: `sign-${row.id}`,
+          date: row.signedAt.toISOString().slice(0, 10),
+          kind: "signature",
+          title: `Signed: ${row.title}`,
+          detail: null,
+        });
+      }
     }
   }
 

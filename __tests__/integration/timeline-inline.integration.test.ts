@@ -141,14 +141,22 @@ describe("Profile timeline and inline edit (Postgres)", () => {
     const hidden = await getEmployeeTimeline({
       employeeId: subject.id,
       canViewCompensation: false,
+      canViewDocuments: false,
+      canViewStatusHistory: false,
+      canViewTerminationDetails: false,
     });
     expect(hidden.some((event) => event.kind === "hire")).toBe(true);
     expect(hidden.some((event) => event.kind === "job")).toBe(true);
     expect(hidden.some((event) => event.kind === "compensation")).toBe(false);
+    expect(hidden.some((event) => event.kind === "document")).toBe(false);
+    expect(hidden.some((event) => event.kind === "status")).toBe(false);
 
     const visible = await getEmployeeTimeline({
       employeeId: subject.id,
       canViewCompensation: true,
+      canViewDocuments: true,
+      canViewStatusHistory: true,
+      canViewTerminationDetails: true,
     });
     expect(visible.some((event) => event.kind === "compensation")).toBe(true);
     expect(JSON.stringify(visible)).not.toMatch(/payRate|sin|ssn/i);

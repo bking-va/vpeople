@@ -42,3 +42,17 @@ export function compensationTimelineDetail(opts: {
   if (!opts.canViewCompensation) return null;
   return [opts.payType, opts.changeReason].filter(Boolean).join(" · ") || "Compensation change";
 }
+
+export function includeTimelineKind(
+  kind: TimelineKind,
+  access: {
+    canViewCompensation: boolean;
+    canViewDocuments: boolean;
+    canViewStatusHistory: boolean;
+  }
+): boolean {
+  if (kind === "compensation") return access.canViewCompensation;
+  if (kind === "document" || kind === "signature") return access.canViewDocuments;
+  if (kind === "status") return access.canViewStatusHistory;
+  return true;
+}
