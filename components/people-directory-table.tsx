@@ -6,7 +6,8 @@ import { Download, LayoutGrid } from "lucide-react";
 import Link from "next/link";
 import { PeopleViewSelector } from "@/components/people-view-selector";
 import { ColumnChooserDialog } from "@/components/column-chooser-dialog";
-import { useRouter } from "next/navigation";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 interface SavedView {
   id: number;
@@ -24,15 +25,20 @@ interface Employee {
   location: string | null | undefined;
   hireDate: string | null;
   workPhone: string | null;
+  payDisplay?: string | null;
+  payUsdDisplay?: string | null;
 }
 
 interface PeopleDirectoryTableProps {
   employees: Employee[];
   views: SavedView[];
   initialColumns?: string[];
+  canViewPay?: boolean;
+  fxRateDate?: string | null;
+  fxSource?: string | null;
 }
 
-const COLUMN_CONFIG: Record<string, { label: string; render: (emp: Employee) => any }> = {
+const BASE_COLUMN_CONFIG: Record<string, { label: string; render: (emp: Employee) => any }> = {
   employeeNumber: { label: "Employee #", render: (e) => e.employeeNumber || "-" },
   name: { label: "Name", render: (e) => e.name },
   email: { label: "Email", render: (e) => e.email },
@@ -43,22 +49,40 @@ const COLUMN_CONFIG: Record<string, { label: string; render: (emp: Employee) => 
   workPhone: { label: "Work Phone", render: (e) => e.workPhone || "-" },
 };
 
-const AVAILABLE_COLUMNS = Object.keys(COLUMN_CONFIG).map((id) => ({
-  id,
-  label: COLUMN_CONFIG[id].label,
-}));
-
 const DEFAULT_COLUMNS = ["employeeNumber", "name", "email", "jobTitle", "department", "location"];
 
 export function PeopleDirectoryTable({
   employees,
   views,
   initialColumns,
+  canViewPay = false,
+  fxRateDate = null,
+  fxSource = null,
 }: PeopleDirectoryTableProps) {
-  const router = useRouter();
+  const [showUsd, setShowUsd] = useState(false);
   const [selectedColumns, setSelectedColumns] = useState<string[]>(
-    initialColumns || DEFAULT_COLUMNS
+    initialColumns ||
+      (canViewPay ? [...DEFAULT_COLUMNS, "pay"] : DEFAULT_COLUMNS)
   );
+
+  const COLUMN_CONFIG = {
+    ...BASE_COLUMN_CONFIG,
+    ...(canViewPay
+      ? {
+          pay: {
+            label: showUsd ? "Pay (USD)" : "Pay",
+            render: (e: Employee) =>
+              showUsd
+                ? e.payUsdDisplay || e.payDisplay || "-"
+                : e.payDisplay || "-",
+          },
+        }
+      : {}),
+  };
+  const AVAILABLE_COLUMNS = Object.keys(COLUMN_CONFIG).map((id) => ({
+    id,
+    label: COLUMN_CONFIG[id].label,
+  }));
 
   useEffect(() => {
     // Load from localStorage on mount
@@ -107,6 +131,19 @@ export function PeopleDirectoryTable({
           </Link>
         </div>
       </div>
+      {canViewPay ? (
+        <div className="flex items-center gap-3">
+          <Switch id="usd-toggle" checked={showUsd} onCheckedChange={setShowUsd} />
+          <Label htmlFor="usd-toggle">Show USD equivalent</Label>
+          {showUsd ? (
+            <p className="text-xs text-muted-foreground">
+              {fxRateDate
+                ? `Bank of Canada rate as of ${fxRateDate}${fxSource ? ` (${fxSource})` : ""}`
+                : "No Bank of Canada USD rate on file"}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="rounded-md border">
         <table className="w-full">
