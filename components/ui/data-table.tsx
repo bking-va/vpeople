@@ -151,6 +151,7 @@ export function DataTable<TData, TValue>({
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
+                    colSpan={header.colSpan}
                     className={cn(
                       densityHeadClass[density],
                       header.column.columnDef.meta?.headerClassName

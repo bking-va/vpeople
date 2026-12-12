@@ -60,6 +60,25 @@ describe("DataTable", () => {
     expect(secondPass[0]).toBe("Jordan Lee")
   })
 
+  it("applies colSpan on grouped headers", () => {
+    const grouped: ColumnDef<Row>[] = [
+      {
+        header: "Person",
+        columns: [
+          { accessorKey: "name", header: "Name" },
+          { accessorKey: "title", header: "Title" },
+        ],
+      },
+    ]
+    render(
+      <DataTable columns={grouped} data={rows} getRowId={(row) => row.id} />
+    )
+    expect(screen.getByText("Person").closest("th")).toHaveAttribute(
+      "colspan",
+      "2"
+    )
+  })
+
   it("filters when enableFiltering is on", () => {
     render(
       <DataTable
