@@ -65,7 +65,10 @@ export function PeopleDirectoryTable({
       (canViewPay ? [...DEFAULT_COLUMNS, "pay"] : DEFAULT_COLUMNS)
   );
 
-  const COLUMN_CONFIG = {
+  const COLUMN_CONFIG: Record<
+    string,
+    { label: string; render: (emp: Employee) => string }
+  > = {
     ...BASE_COLUMN_CONFIG,
     ...(canViewPay
       ? {
