@@ -38,6 +38,9 @@ jobs:
       - name: Run search unit tests
         run: npm test -- --testPathPattern='lib/search|api/search-auth'
 
+      - name: Run timeline unit tests
+        run: npm test -- --testPathPattern='timeline-events|lib/timeline.test|inline-profile'
+
       - name: Run People Ops custom field definition unit tests
         run: npm test -- --testPathPattern=people-ops-custom-fields.test
 
