@@ -4,7 +4,6 @@ import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download, LayoutGrid } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui/tooltip";
 import { PeopleViewSelector } from "@/components/people-view-selector";
 import { ColumnChooserDialog } from "@/components/column-chooser-dialog";
+import { PageHeader } from "@/components/page-header";
 
 interface SavedView {
   id: number;
@@ -45,15 +45,35 @@ interface PeopleDirectoryTableProps {
   fxSource?: string | null;
 }
 
-const BASE_COLUMN_CONFIG: Record<string, { label: string; render: (emp: Employee) => string }> = {
-  employeeNumber: { label: "Employee #", render: (e) => e.employeeNumber || "-" },
-  name: { label: "Name", render: (e) => e.name },
-  email: { label: "Email", render: (e) => e.email },
+const BASE_COLUMN_CONFIG: Record<
+  string,
+  {
+    label: string;
+    render: (emp: Employee) => string;
+    hideOnMobile?: boolean;
+    cardPrimary?: boolean;
+  }
+> = {
+  employeeNumber: {
+    label: "Employee #",
+    render: (e) => e.employeeNumber || "-",
+    hideOnMobile: true,
+  },
+  name: { label: "Name", render: (e) => e.name, cardPrimary: true },
+  email: { label: "Email", render: (e) => e.email, hideOnMobile: true },
   jobTitle: { label: "Job Title", render: (e) => e.jobTitle || "-" },
   department: { label: "Department", render: (e) => e.department || "-" },
   location: { label: "Location", render: (e) => e.location || "-" },
-  hireDate: { label: "Hire Date", render: (e) => e.hireDate || "-" },
-  workPhone: { label: "Work Phone", render: (e) => e.workPhone || "-" },
+  hireDate: {
+    label: "Hire Date",
+    render: (e) => e.hireDate || "-",
+    hideOnMobile: true,
+  },
+  workPhone: {
+    label: "Work Phone",
+    render: (e) => e.workPhone || "-",
+    hideOnMobile: true,
+  },
 };
 
 const DEFAULT_COLUMNS = ["employeeNumber", "name", "email", "jobTitle", "department", "location"];
@@ -73,7 +93,15 @@ export function PeopleDirectoryTable({
   );
 
   const COLUMN_CONFIG = useMemo<
-    Record<string, { label: string; render: (emp: Employee) => string }>
+    Record<
+      string,
+      {
+        label: string;
+        render: (emp: Employee) => string;
+        hideOnMobile?: boolean;
+        cardPrimary?: boolean;
+      }
+    >
   >(
     () => ({
       ...BASE_COLUMN_CONFIG,
@@ -85,6 +113,7 @@ export function PeopleDirectoryTable({
                 showUsd
                   ? e.payUsdDisplay || e.payDisplay || "-"
                   : e.payDisplay || "-",
+              hideOnMobile: true,
             },
           }
         : {}),
@@ -120,6 +149,11 @@ export function PeopleDirectoryTable({
           id: col,
           accessorFn: (emp) => COLUMN_CONFIG[col].render(emp),
           header: COLUMN_CONFIG[col].label,
+          meta: {
+            hideOnMobile: COLUMN_CONFIG[col].hideOnMobile,
+            cardPrimary: COLUMN_CONFIG[col].cardPrimary,
+            cardLabel: COLUMN_CONFIG[col].label,
+          },
           cell: ({ row }) => {
             const value = COLUMN_CONFIG[col].render(row.original);
             if (col === "name") {
@@ -144,36 +178,30 @@ export function PeopleDirectoryTable({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">People Directory</h1>
-          <p className="text-muted-foreground">
-            {employees.length} active employees
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <PeopleViewSelector views={views} />
-          <ColumnChooserDialog
-            availableColumns={AVAILABLE_COLUMNS}
-            selectedColumns={selectedColumns}
-            onColumnsChange={handleColumnsChange}
-          />
-          <Link href="/people">
-            <Button variant="outline">
-              <LayoutGrid className="mr-2 h-4 w-4" />
-              Grid View
-            </Button>
-          </Link>
-          <Link href="/api/reports/export?type=employees">
-            <Button variant="outline">
-              <Download className="mr-2 h-4 w-4" />
-              Export CSV
-            </Button>
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="People Directory"
+        description={`${employees.length} active employees`}
+        toolbar={
+          <>
+            <PeopleViewSelector views={views} />
+            <ColumnChooserDialog
+              availableColumns={AVAILABLE_COLUMNS}
+              selectedColumns={selectedColumns}
+              onColumnsChange={handleColumnsChange}
+            />
+          </>
+        }
+        actions={[
+          { label: "Grid View", href: "/people", icon: <LayoutGrid /> },
+          {
+            label: "Export CSV",
+            href: "/api/reports/export?type=employees",
+            icon: <Download />,
+          },
+        ]}
+      />
       {canViewPay ? (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Switch id="usd-toggle" checked={showUsd} onCheckedChange={setShowUsd} />
           <Label htmlFor="usd-toggle">Show USD equivalent</Label>
           {showUsd ? (

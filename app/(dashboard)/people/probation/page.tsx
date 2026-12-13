@@ -15,7 +15,7 @@ export default async function ProbationCheckInsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Probation check-ins</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Probation check-ins</h1>
         <p className="text-muted-foreground">
           Hires in the last 14 days with a manager. List only — no email.
         </p>

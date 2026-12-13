@@ -86,9 +86,9 @@ export default function WebhooksPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Webhooks</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Webhooks</h1>
           <p className="text-muted-foreground">
             Receive real-time notifications of events
           </p>
@@ -150,7 +150,7 @@ export default function WebhooksPage() {
               </div>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button onClick={handleCreate} disabled={isSubmitting}>
                 {isSubmitting ? "Creating..." : "Create Webhook"}
               </Button>

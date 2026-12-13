@@ -124,7 +124,7 @@ export function ClockWidget() {
                 <> • {currentClock.breakMinutes}m break</>
               )}
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {onBreak ? (
                 <Button
                   onClick={() => handleBreak("end")}

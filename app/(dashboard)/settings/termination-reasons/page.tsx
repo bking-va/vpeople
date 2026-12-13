@@ -29,7 +29,7 @@ export default async function TerminationReasonsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Termination Reasons</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Termination Reasons</h1>
         <p className="text-muted-foreground">
           Configurable list mapped to Canadian Record of Employment (ROE) codes
         </p>

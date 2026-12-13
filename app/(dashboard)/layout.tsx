@@ -14,9 +14,11 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen overflow-x-clip bg-gray-50">
       <Nav />
-      <main className="container mx-auto py-6 px-4">{children}</main>
+      <main className="container mx-auto max-w-full overflow-x-clip px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        {children}
+      </main>
     </div>
   );
 }

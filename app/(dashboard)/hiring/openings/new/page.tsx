@@ -37,7 +37,7 @@ export default async function NewJobOpeningPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Create Job Opening</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Create Job Opening</h1>
         <p className="text-muted-foreground">
           Add a new position to start receiving applications
         </p>

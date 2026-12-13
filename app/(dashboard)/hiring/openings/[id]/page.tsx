@@ -74,9 +74,9 @@ export default async function JobOpeningDetailPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">{opening.title}</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{opening.title}</h1>
           <div className="flex items-center gap-4 mt-2">
             <Badge
               variant={
@@ -94,7 +94,7 @@ export default async function JobOpeningDetailPage({
             </span>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {canMatch && (
             <Button asChild>
               <Link href={`/hiring/openings/${opening.id}/match`}>

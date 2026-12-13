@@ -40,7 +40,7 @@ export default async function TimeOffPoliciesPage() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold">Time Off Policies</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Time Off Policies</h1>
           <p className="text-muted-foreground">
             Manage vacation, sick leave, and other time-off policies
           </p>

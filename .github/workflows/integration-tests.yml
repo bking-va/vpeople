@@ -65,6 +65,9 @@ jobs:
       - name: Run shadcn screen migration unit tests
         run: npm test -- --testPathPattern='command-palette.test|needs-action-list.test'
 
+      - name: Run mobile layout unit tests
+        run: npm test -- --testPathPattern='page-header.test'
+
   test:
     runs-on: ubuntu-latest
 

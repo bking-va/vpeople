@@ -136,7 +136,7 @@ export function HolidayManager({
               />
               <Label htmlFor="holidayRecurring">Recurring annually</Label>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button onClick={handleSave} disabled={saving || !name.trim() || !date}>
                 {saving ? "Saving..." : editingId ? "Save" : "Add holiday"}
               </Button>

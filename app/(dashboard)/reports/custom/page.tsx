@@ -165,7 +165,7 @@ export default function CustomReportPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Custom Report Builder</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Custom Report Builder</h1>
         <p className="text-muted-foreground">
           Select fields, apply filters, and export your custom report
         </p>
@@ -285,7 +285,7 @@ export default function CustomReportPage() {
               ) : null}
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button onClick={handlePreview} disabled={isLoading}>
                 <Play className="mr-2 h-4 w-4" />
                 Preview

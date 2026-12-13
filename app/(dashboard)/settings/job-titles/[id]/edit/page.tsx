@@ -40,7 +40,7 @@ export default async function EditJobTitlePage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Edit Job Title</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Edit Job Title</h1>
         <p className="text-muted-foreground">Update {jobTitle.title}</p>
       </div>
       <JobTitleForm jobTitle={jobTitle} />

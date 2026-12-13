@@ -176,7 +176,7 @@ export default async function NewEmployeePage({
   return (
     <div className="max-w-4xl mx-auto space-y-6 py-6">
       <div>
-        <h1 className="text-3xl font-bold">Add New Employee</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Add New Employee</h1>
         <p className="text-muted-foreground">
           {prefill
             ? `Prefilling from hired candidate ${candidateLabel}. Login is not provisioned.`

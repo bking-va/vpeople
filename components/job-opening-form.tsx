@@ -110,7 +110,7 @@ export function JobOpeningForm({ departments, locations, hiringLeads, opening }:
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="departmentId">Department</Label>
               <Select name="departmentId" defaultValue={opening?.departmentId?.toString()}>
@@ -144,7 +144,7 @@ export function JobOpeningForm({ departments, locations, hiringLeads, opening }:
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="employmentType">Employment Type *</Label>
               <Select name="employmentType" defaultValue={opening?.employmentType || "full_time"} required>
@@ -192,7 +192,7 @@ export function JobOpeningForm({ departments, locations, hiringLeads, opening }:
             </Select>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="rfrNumber">RFR number</Label>
               <Input

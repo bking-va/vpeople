@@ -523,12 +523,12 @@ export default async function EmployeeProfilePage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">{displayName}</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{displayName}</h1>
           <p className="text-muted-foreground">{employee.jobTitle}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge>{formatEmploymentStatus(employee.employmentStatus)}</Badge>
           {permissions.canManageUsers && employee.employmentStatus !== "terminated" && (
             <Link href={`/people/${employee.id}/terminate`}>
@@ -545,7 +545,7 @@ export default async function EmployeeProfilePage({
 
       <Card>
         <CardContent className="pt-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+          <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 md:grid-cols-4">
             <div>
               <p className="text-muted-foreground">Employee #</p>
               <p className="font-medium">{employee.employeeNumber}</p>

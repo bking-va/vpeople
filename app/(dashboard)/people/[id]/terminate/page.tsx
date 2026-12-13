@@ -54,7 +54,7 @@ export default async function TerminateEmployeePage({
   return (
     <div className="max-w-2xl mx-auto space-y-6 py-6">
       <div>
-        <h1 className="text-3xl font-bold">Terminate Employee</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Terminate Employee</h1>
         <p className="text-muted-foreground">
           Process termination for {employee.firstName} {employee.lastName}
         </p>

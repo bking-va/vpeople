@@ -16,9 +16,9 @@ export default async function TurnoverReportPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Turnover Report</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Turnover Report</h1>
           <p className="text-muted-foreground">
             {report.windowStart} to {report.windowEnd}
           </p>

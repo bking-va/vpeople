@@ -31,7 +31,7 @@ export default async function EditWorkflowPage({
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Edit Approval Workflow</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Edit Approval Workflow</h1>
         <p className="text-muted-foreground">
           Configure approval settings for {workflow.name}
         </p>

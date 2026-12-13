@@ -119,7 +119,7 @@ export function CalendarFeeds({ employeeId }: CalendarFeedsProps) {
 
         <div className="space-y-2">
           <Label htmlFor="timeOffUrl">Time Off Calendar URL</Label>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Input id="timeOffUrl" value={timeOffUrl} readOnly />
             <Button
               variant="outline"
@@ -136,7 +136,7 @@ export function CalendarFeeds({ employeeId }: CalendarFeedsProps) {
 
         <div className="space-y-2">
           <Label htmlFor="holidaysUrl">Holidays Calendar URL</Label>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Input id="holidaysUrl" value={holidaysUrl} readOnly />
             <Button
               variant="outline"
@@ -153,7 +153,7 @@ export function CalendarFeeds({ employeeId }: CalendarFeedsProps) {
 
         <div className="space-y-2">
           <Label htmlFor="celebrationsUrl">Birthdays and Anniversaries Calendar URL</Label>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Input id="celebrationsUrl" value={celebrationsUrl} readOnly />
             <Button
               variant="outline"

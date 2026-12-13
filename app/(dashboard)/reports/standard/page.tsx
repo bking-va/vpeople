@@ -409,7 +409,7 @@ export default async function StandardReportsPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
       </div>
       {body}
       <Button asChild variant="ghost">

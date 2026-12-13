@@ -73,7 +73,7 @@ export default async function ReportsLibraryPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Reports library</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Reports library</h1>
         <p className="text-muted-foreground">
           Headcount, People By Month, new hires, turnover, and time-off liability with CSV export.
         </p>
@@ -86,7 +86,7 @@ export default async function ReportsLibraryPage() {
               <CardTitle>{report.title}</CardTitle>
               <CardDescription>{report.description}</CardDescription>
             </CardHeader>
-            <CardContent className="flex gap-2">
+            <CardContent className="flex flex-wrap gap-2">
               <Button asChild variant="outline">
                 <Link href={report.href}>Open</Link>
               </Button>

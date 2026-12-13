@@ -29,7 +29,7 @@ export default async function EditAccessLevelPage({
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Edit Access Level</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Edit Access Level</h1>
         <p className="text-muted-foreground">
           Configure field-level permissions for {level.name}
         </p>

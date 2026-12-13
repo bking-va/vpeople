@@ -4,9 +4,9 @@ import { eq, or, and } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/utils";
 import Link from "next/link";
+import { PageHeader } from "@/components/page-header";
 import { redirect } from "next/navigation";
 import { TimeOffActions } from "@/components/time-off-actions";
 import { CalendarFeeds } from "@/components/calendar-feeds";
@@ -81,36 +81,30 @@ export default async function TimeOffPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Time Off</h1>
-          <p className="text-muted-foreground">Manage time off requests and balances</p>
-        </div>
-        <div className="flex gap-2">
-          <Button asChild>
-            <Link href="/time-off/request">Request Time Off</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/time-off/calendar">Who&apos;s Out</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/time-off/holidays">Holidays</Link>
-          </Button>
-          {(isManager || isAdmin) && (
-            <Button asChild variant="outline">
-              <Link href="/time-off/approvals">View All Approvals</Link>
-            </Button>
-          )}
-          {canViewAllBalances && (
-            <Button asChild variant="outline">
-              <Link href="/time-off/balances">All Balances</Link>
-            </Button>
-          )}
-          <Button asChild variant="outline">
-            <Link href={`/people/${employeeId}#time-off`}>View My Balances</Link>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Time Off"
+        description="Manage time off requests and balances"
+        actions={[
+          {
+            label: "Request Time Off",
+            href: "/time-off/request",
+            variant: "default",
+            primary: true,
+          },
+          { label: "Who's Out", href: "/time-off/calendar" },
+          { label: "Holidays", href: "/time-off/holidays" },
+          ...((isManager || isAdmin)
+            ? [{ label: "View All Approvals", href: "/time-off/approvals" }]
+            : []),
+          ...(canViewAllBalances
+            ? [{ label: "All Balances", href: "/time-off/balances" }]
+            : []),
+          {
+            label: "View My Balances",
+            href: `/people/${employeeId}#time-off`,
+          },
+        ]}
+      />
 
       {pendingApprovals.length > 0 && (
         <Card>

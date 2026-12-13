@@ -129,9 +129,9 @@ export default async function TimeOffBalancesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Time Off Balances</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Time Off Balances</h1>
           <p className="text-muted-foreground">
             View and adjust employee time off balances
           </p>

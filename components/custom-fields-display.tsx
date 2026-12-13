@@ -139,7 +139,7 @@ export function CustomFieldsDisplay({
             </Label>
 
             {field.fieldType === "text" && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Input
                   id={`field-${field.id}`}
                   value={currentValue}
@@ -180,7 +180,7 @@ export function CustomFieldsDisplay({
             )}
 
             {field.fieldType === "number" && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Input
                   id={`field-${field.id}`}
                   type="number"
@@ -201,7 +201,7 @@ export function CustomFieldsDisplay({
             )}
 
             {field.fieldType === "date" && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Input
                   id={`field-${field.id}`}
                   type="date"
@@ -222,7 +222,7 @@ export function CustomFieldsDisplay({
             )}
 
             {field.fieldType === "select" && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Select
                   value={currentValue}
                   onValueChange={(value) => {

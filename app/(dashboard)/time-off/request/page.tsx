@@ -37,7 +37,7 @@ export default async function TimeOffRequestPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Request Time Off</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Request Time Off</h1>
         <p className="text-muted-foreground">
           Submit a time-off request for manager approval
         </p>

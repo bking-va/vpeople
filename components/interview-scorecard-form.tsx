@@ -45,7 +45,7 @@ export function InterviewScorecardForm({ candidateId }: { candidateId: number })
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1">
           <Label>Overall (1–5)</Label>
           <Select value={score} onValueChange={setScore}>

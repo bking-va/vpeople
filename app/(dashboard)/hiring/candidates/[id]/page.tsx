@@ -177,9 +177,9 @@ export default async function CandidateDetailPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             {candidate.firstName} {candidate.lastName}
           </h1>
           <p className="text-muted-foreground">
@@ -192,7 +192,7 @@ export default async function CandidateDetailPage({
             </Link>
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {hiringAccess.allowed && candidate.stage === "hired" && !candidate.employeeId && (
             <Button asChild>
               <Link href={`/people/new?candidateId=${candidate.id}`}>

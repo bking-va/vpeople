@@ -102,7 +102,7 @@ export function CommandPalette({
         onValueChange={setQuery}
         placeholder="Search people, jobs, documents, reports…"
       />
-      <CommandList className="max-h-96">
+      <CommandList className="max-h-[calc(100dvh-8rem)] sm:max-h-96">
         {loading && results.length === 0 ? (
           <div className="space-y-2 px-3 py-4" aria-label="Searching">
             <Skeleton className="h-8 w-full" />
@@ -143,7 +143,7 @@ export function SearchTrigger({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-accent"
+      className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border px-2.5 text-sm text-muted-foreground hover:bg-accent sm:min-h-0 sm:min-w-0 sm:py-1.5"
       aria-label="Open search"
     >
       <Search className="h-4 w-4" />

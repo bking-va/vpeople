@@ -201,7 +201,7 @@ export function PeopleViewSelector({ views, currentView, onViewChange }: PeopleV
                   className="flex items-center justify-between p-2 border rounded"
                 >
                   <span className="font-medium">{view.name}</span>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
                       variant="ghost"

@@ -95,7 +95,7 @@ export default function TrainingAssignPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Assign Training</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Assign Training</h1>
         <p className="text-muted-foreground">
           Assign courses to employees or departments
         </p>

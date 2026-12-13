@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Briefcase, Users, FileText, TrendingUp } from "lucide-react";
 import Link from "next/link";
+import { PageHeader } from "@/components/page-header";
 
 export default async function HiringPage() {
   const session = await auth();
@@ -86,35 +87,30 @@ export default async function HiringPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Hiring & Recruiting</h1>
-          <p className="text-muted-foreground">Manage job openings and candidates</p>
-        </div>
-        <div className="flex gap-2">
-          {hiringAccess.allowed && (
-            <>
-              <Button asChild variant="outline">
-                <Link href="/hiring/board">Pipeline board</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/hiring/me">My plate</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/hiring/match">Find candidates</Link>
-              </Button>
-            </>
-          )}
-          {isAdmin && (
-            <Button asChild>
-              <Link href="/hiring/openings/new">
-                <Briefcase className="h-4 w-4 mr-2" />
-                New Job Opening
-              </Link>
-            </Button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Hiring & Recruiting"
+        description="Manage job openings and candidates"
+        actions={[
+          ...(hiringAccess.allowed
+            ? [
+                { label: "Pipeline board", href: "/hiring/board" },
+                { label: "My plate", href: "/hiring/me" },
+                { label: "Find candidates", href: "/hiring/match" },
+              ]
+            : []),
+          ...(isAdmin
+            ? [
+                {
+                  label: "New Job Opening",
+                  href: "/hiring/openings/new",
+                  variant: "default" as const,
+                  icon: <Briefcase />,
+                  primary: true,
+                },
+              ]
+            : []),
+        ]}
+      />
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>

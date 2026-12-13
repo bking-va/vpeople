@@ -61,7 +61,7 @@ export default function CreateEnpsSurveyPage() {
           </Button>
         </Link>
         <div>
-          <h1 className="text-3xl font-bold">Create eNPS Survey</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Create eNPS Survey</h1>
           <p className="text-muted-foreground">
             Launch a new Employee Net Promoter Score survey
           </p>
@@ -114,7 +114,7 @@ export default function CreateEnpsSurveyPage() {
               </ul>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? "Creating..." : "Create Survey"}
               </Button>

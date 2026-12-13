@@ -52,7 +52,7 @@ export default async function HiringBoardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Hiring pipeline</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Hiring pipeline</h1>
         <p className="text-muted-foreground">
           Drag candidates between BambooHR stage labels. Spelling is kept as imported.
         </p>

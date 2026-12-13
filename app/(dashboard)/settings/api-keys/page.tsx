@@ -73,7 +73,7 @@ export default function ApiKeysPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">API Keys</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">API Keys</h1>
         <p className="text-muted-foreground">
           Manage your API access credentials
         </p>
@@ -99,7 +99,7 @@ export default function ApiKeysPage() {
           {newApiKey && (
             <div className="space-y-2">
               <Label>Your API Key</Label>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Input
                   type={showKey ? "text" : "password"}
                   value={newApiKey}
