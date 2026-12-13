@@ -36,7 +36,7 @@ export default async function HiringLeadPlatePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">My hiring plate</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">My hiring plate</h1>
         <p className="text-muted-foreground">
           Openings you lead and New applicants waiting more than {STALE_NEW_APPLICANT_HOURS} hours.
           Alerts stay in vPeople.
@@ -76,7 +76,7 @@ export default async function HiringLeadPlatePage() {
                 <Link href={`/hiring/openings/${opening.id}`} className="text-primary hover:underline">
                   {opening.title}
                 </Link>
-                <span className="flex gap-2">
+                <span className="flex flex-wrap gap-2">
                   {opening.rfrNumber ? <Badge variant="outline">{opening.rfrNumber}</Badge> : null}
                   <Badge variant="secondary">{opening.status}</Badge>
                 </span>

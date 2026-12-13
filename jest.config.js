@@ -18,6 +18,7 @@ const customJestConfig = {
     '**/__tests__/**/*.test.tsx',
     '!**/__tests__/actions/**',
     '!**/__tests__/integration/**',
+    '!**/__tests__/e2e/**',
   ],
 }
 

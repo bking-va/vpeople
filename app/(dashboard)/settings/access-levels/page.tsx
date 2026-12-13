@@ -31,9 +31,9 @@ export default async function AccessLevelsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Access Levels</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Access Levels</h1>
           <p className="text-muted-foreground">
             Manage roles and permissions
           </p>
@@ -61,7 +61,7 @@ export default async function AccessLevelsPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 {permissions.map((perm) => {
                   const hasPermission =
                     level[perm.key as keyof typeof level] === true;

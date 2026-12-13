@@ -43,7 +43,7 @@ export default async function ApplyPage({
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-3xl mx-auto px-4 py-16">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Apply for {opening.title}</h1>
+          <h1 className="mb-2 text-2xl font-bold tracking-tight sm:text-3xl">Apply for {opening.title}</h1>
           <p className="text-muted-foreground">
             {opening.departmentName} • {opening.locationName} • {opening.employmentType}
           </p>

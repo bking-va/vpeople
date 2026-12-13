@@ -32,7 +32,7 @@ export default async function JobTitlesPage() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold">Job Titles</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Job Titles</h1>
           <p className="text-muted-foreground">
             Maintain the list of job titles used across the organization
           </p>

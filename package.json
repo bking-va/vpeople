@@ -15,7 +15,8 @@
     "bamboo:sync": "tsx scripts/bamboo-sync.ts",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:integration": "jest --config=jest.integration.config.js"
+    "test:integration": "jest --config=jest.integration.config.js",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@auth/core": "0.41.3",

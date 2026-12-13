@@ -74,7 +74,7 @@ export function TimeOffPolicyList({ policies }: { policies: Policy[] }) {
               {policy.maxBalance ? ` · max ${parseFloat(policy.maxBalance).toFixed(1)} days` : ""}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"

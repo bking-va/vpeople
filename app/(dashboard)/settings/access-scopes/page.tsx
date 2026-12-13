@@ -47,7 +47,7 @@ export default async function AccessScopesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Regional access allowlists</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Regional access allowlists</h1>
         <p className="text-muted-foreground">
           regional_view users see only themselves until you assign locations or countries.
           full_admin is never region-scoped.

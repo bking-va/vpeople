@@ -412,7 +412,7 @@ export default async function HomePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           Welcome back, {currentEmployee.preferredName || currentEmployee.firstName}!
         </h1>
         <p className="text-muted-foreground">Here&apos;s what&apos;s happening today</p>

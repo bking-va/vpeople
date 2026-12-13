@@ -258,7 +258,7 @@ export function ProfileDocuments({
               on the last page. The signed PDF, including the certificate of completion, is
               stored on this record when they finish.
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={handleSend} disabled={busyId === preview.requestId}>
                 <Send className="mr-1 h-4 w-4" />
                 {busyId === preview.requestId ? "Sending…" : "Send via vSign"}

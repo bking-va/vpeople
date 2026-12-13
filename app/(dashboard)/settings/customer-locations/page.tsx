@@ -19,7 +19,7 @@ export default async function CustomerLocationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Customer locations</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Customer locations</h1>
         <p className="text-muted-foreground">
           Points and regions used when a job requires proximity to customers. Store city, province,
           country, or postal code only — never a street address. This list is a placeholder until a

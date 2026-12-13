@@ -36,7 +36,7 @@ export default async function LetterTemplatesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Letter templates</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Letter templates</h1>
         <p className="text-muted-foreground">
           Merge fields: {LETTER_MERGE_FIELDS.map((field) => `{{${field}}}`).join(", ")}
           Issuing stores the letter on the employee record. It does not email anyone.

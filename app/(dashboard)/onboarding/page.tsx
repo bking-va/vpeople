@@ -48,15 +48,15 @@ export default async function OnboardingPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Onboarding</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Onboarding</h1>
           <p className="text-muted-foreground">
             Track new hire onboarding progress across People Ops, Operations, IT,
             and New hire tracks
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {isAdmin && (
             <Button asChild variant="outline">
               <Link href="/ops/checklists">People Ops board</Link>

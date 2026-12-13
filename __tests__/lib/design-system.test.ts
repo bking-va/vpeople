@@ -29,6 +29,12 @@ describe("shadcn design system config", () => {
     expect(componentsJson.aliases.utils).toBe("@/lib/utils")
   })
 
+  it("declares a mobile viewport with safe-area coverage", () => {
+    const layout = readFileSync(join(__dirname, "../../app/layout.tsx"), "utf8")
+    expect(layout).toContain('viewportFit: "cover"')
+    expect(layout).toContain('width: "device-width"')
+  })
+
   it("does not rewrite the live theme tokens", () => {
     const css = readFileSync(join(__dirname, "../../app/globals.css"), "utf8")
     expect(css).toContain("--primary: 221.2 83.2% 53.3%;")

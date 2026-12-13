@@ -42,7 +42,7 @@ export default async function RehireEmployeePage({
   return (
     <div className="max-w-2xl mx-auto space-y-6 py-6">
       <div>
-        <h1 className="text-3xl font-bold">Rehire Employee</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Rehire Employee</h1>
         <p className="text-muted-foreground">
           Reactivate {employee.firstName} {employee.lastName} with a new hire date
         </p>

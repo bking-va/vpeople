@@ -4,11 +4,11 @@ import { employees, departments, locations, peopleViews } from "@/lib/db/schema"
 import { eq } from "drizzle-orm";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Mail, Phone, MapPin, Users, Table2, Download } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { PeopleViewSelector } from "@/components/people-view-selector";
+import { PageHeader } from "@/components/page-header";
 import { isPeopleOps, visibleDirectoryEmail } from "@/lib/authz";
 import { getSessionUserPermissions } from "@/lib/permissions";
 import { employeeInScope, scopedEmployeeIds } from "@/lib/employee-scope";
@@ -87,45 +87,34 @@ export default async function PeoplePage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">People Directory</h1>
-          <p className="text-muted-foreground">
-            {visibleEmployees.length} active employees
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <PeopleViewSelector views={views} />
-          {isPeopleOps({
+      <PageHeader
+        title="People Directory"
+        description={`${visibleEmployees.length} active employees`}
+        toolbar={<PeopleViewSelector views={views} />}
+        actions={[
+          ...(isPeopleOps({
             accessLevel: employee.accessLevel,
             canManageUsers: permissions.canManageUsers,
-          }) ? (
-            <>
-              <Link href="/ops">
-                <Button variant="outline">Needs action</Button>
-              </Link>
-              <Link href="/people/probation">
-                <Button variant="outline">Probation</Button>
-              </Link>
-              <Link href="/people/upcoming-hires">
-                <Button variant="outline">Upcoming hires</Button>
-              </Link>
-            </>
-          ) : null}
-          <Link href="/people/directory">
-            <Button variant="outline">
-              <Table2 className="mr-2 h-4 w-4" />
-              Table View
-            </Button>
-          </Link>
-          <Link href="/api/reports/export?type=employees">
-            <Button variant="outline">
-              <Download className="mr-2 h-4 w-4" />
-              Export
-            </Button>
-          </Link>
-        </div>
-      </div>
+          })
+            ? [
+                { label: "Needs action", href: "/ops" },
+                { label: "Probation", href: "/people/probation" },
+                { label: "Upcoming hires", href: "/people/upcoming-hires" },
+              ]
+            : []),
+          {
+            label: "Table View",
+            href: "/people/directory",
+            icon: <Table2 />,
+            primary: true,
+          },
+          {
+            label: "Export",
+            href: "/api/reports/export?type=employees",
+            icon: <Download />,
+          },
+        ]}
+      />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {visibleEmployees.map((employee) => {

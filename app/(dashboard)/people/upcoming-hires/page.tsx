@@ -15,7 +15,7 @@ export default async function UpcomingNewHiresPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Upcoming new hires</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Upcoming new hires</h1>
         <p className="text-muted-foreground">
           Hire date in the next 6 days. List only — no email.
         </p>

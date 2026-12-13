@@ -56,7 +56,7 @@ export default function SavedReportsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Saved Reports</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Saved Reports</h1>
         <p className="text-muted-foreground">
           Access your saved reports and scheduled deliveries
         </p>
@@ -99,7 +99,7 @@ export default function SavedReportsPage() {
                         Created {new Date(report.createdAt).toLocaleDateString()}
                       </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button
                         size="sm"
                         variant="outline"

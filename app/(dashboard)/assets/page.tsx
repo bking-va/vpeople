@@ -62,7 +62,7 @@ export default async function AssetsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Assets</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Assets</h1>
         <p className="text-muted-foreground">
           Company equipment assigned in BambooHR. {rows.length} records in your
           scope.

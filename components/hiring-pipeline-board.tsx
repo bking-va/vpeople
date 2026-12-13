@@ -46,13 +46,13 @@ export function HiringPipelineBoard({
   };
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-4">
+    <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 touch-pan-x">
       {stages.map((stage) => {
         const column = items.filter((row) => row.pipelineStageId === stage.id);
         return (
           <Card
             key={stage.id}
-            className="min-w-[220px] flex-1"
+            className="w-[min(280px,85vw)] shrink-0 snap-start md:min-w-[220px] md:flex-1 md:w-auto"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               const id = Number(event.dataTransfer.getData("text/candidate-id"));

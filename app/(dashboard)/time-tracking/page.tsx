@@ -132,7 +132,7 @@ export default function TimeTrackingPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Time & Attendance</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Time & Attendance</h1>
         <p className="text-muted-foreground">
           Track your hours and manage timesheets
         </p>
@@ -174,7 +174,7 @@ export default function TimeTrackingPage() {
         <CardContent className="space-y-4">
           {showSubmitForm && (
             <form onSubmit={handleSubmit} className="space-y-4 p-4 border rounded-lg">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="weekStart">Week Start</Label>
                   <Input
@@ -207,7 +207,7 @@ export default function TimeTrackingPage() {
                   required
                 />
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? "Submitting..." : "Submit"}
                 </Button>
@@ -270,7 +270,7 @@ export default function TimeTrackingPage() {
                       {sheet.totalHours} hours • Submitted {new Date(sheet.submittedAt || sheet.createdAt).toLocaleDateString()}
                     </p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
                       onClick={() => handleApproval(sheet.id, "approve")}

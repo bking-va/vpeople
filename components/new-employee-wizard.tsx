@@ -190,7 +190,7 @@ export function NewEmployeeWizard({
           {/* Step 1: Basic Info */}
           {step === 1 && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="firstName">First Name *</Label>
                   <Input
@@ -429,7 +429,7 @@ export function NewEmployeeWizard({
             <div className="space-y-4">
               <div className="border rounded-lg p-4 space-y-3">
                 <h3 className="font-semibold">Basic Information</h3>
-                <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                   <div>
                     <span className="text-muted-foreground">Name:</span>{" "}
                     {formData.firstName} {formData.lastName}
@@ -451,7 +451,7 @@ export function NewEmployeeWizard({
 
               <div className="border rounded-lg p-4 space-y-3">
                 <h3 className="font-semibold">Job Information</h3>
-                <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                   <div>
                     <span className="text-muted-foreground">Title:</span>{" "}
                     {formData.jobTitle}
@@ -469,7 +469,7 @@ export function NewEmployeeWizard({
 
               <div className="border rounded-lg p-4 space-y-3">
                 <h3 className="font-semibold">Management & Access</h3>
-                <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                   <div>
                     <span className="text-muted-foreground">Manager:</span>{" "}
                     {formData.managerId

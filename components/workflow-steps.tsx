@@ -160,7 +160,7 @@ export function WorkflowSteps({ workflowId }: WorkflowStepsProps) {
 
         <div className="border-t pt-4 space-y-3">
           <Label htmlFor="newStepRole">Add Approval Step</Label>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Select value={newStepRole} onValueChange={setNewStepRole}>
               <SelectTrigger className="flex-1">
                 <SelectValue />

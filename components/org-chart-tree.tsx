@@ -61,7 +61,7 @@ export function OrgChartTree({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-full space-y-6 overflow-x-auto overscroll-x-contain touch-pan-x">
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -154,7 +154,7 @@ function OrgNode({
             type="button"
             variant="ghost"
             size="icon"
-            className="mt-3 h-8 w-8 shrink-0"
+            className="mt-3 shrink-0"
             aria-expanded={isOpen}
             aria-label={
               isOpen
@@ -175,7 +175,7 @@ function OrgNode({
           <span className="mt-3 inline-block h-8 w-8 shrink-0" />
         )}
 
-        <Link href={`/people/${node.id}`} className="min-w-0 flex-1 max-w-lg">
+        <Link href={`/people/${node.id}`} className="min-w-0 max-w-lg flex-1">
           <Card className="transition-shadow hover:shadow-md">
             <CardContent className="p-4">
               <div className="min-w-0">
@@ -206,7 +206,7 @@ function OrgNode({
       </div>
 
       {isOpen && (
-        <div className="ml-8 border-l-2 border-gray-200 pl-4">
+        <div className="ml-4 border-l-2 border-gray-200 pl-3 sm:ml-8 sm:pl-4">
           {node.children.map((child) => (
             <OrgNode
               key={child.id}

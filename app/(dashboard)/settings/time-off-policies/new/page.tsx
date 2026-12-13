@@ -30,7 +30,7 @@ export default async function NewTimeOffPolicyPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">New Time Off Policy</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">New Time Off Policy</h1>
         <p className="text-muted-foreground">
           Create a new time-off policy for employees
         </p>

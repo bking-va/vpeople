@@ -75,7 +75,7 @@ export default async function AuditLogPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Audit Trail</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Audit Trail</h1>
         <p className="text-muted-foreground">
           Comprehensive log of all system changes and actions
         </p>
@@ -126,7 +126,7 @@ export default async function AuditLogPage() {
                       {displayChanges && typeof displayChanges === "object" && Object.keys(displayChanges).length > 0 ? (
                         <div className="mt-2 text-xs text-muted-foreground space-y-1">
                           {Object.entries(displayChanges as Record<string, unknown>).map(([key, value]) => (
-                            <div key={key} className="flex gap-2">
+                            <div key={key} className="flex flex-wrap gap-2">
                               <span className="font-medium">{key}:</span>
                               <span>
                                 {typeof value === "object"

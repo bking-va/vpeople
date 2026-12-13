@@ -23,6 +23,7 @@ const columns: ColumnDef<Row>[] = [
 ]
 
 describe("DataTable", () => {
+
   it("renders headers and source-order rows when sorting is off", () => {
     render(<DataTable columns={columns} data={rows} getRowId={(row) => row.id} />)
 
@@ -77,6 +78,44 @@ describe("DataTable", () => {
       "colspan",
       "2"
     )
+  })
+
+  it("renders labeled cards when the viewport is below md", async () => {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: (query: string) => ({
+        matches: query.includes("min-width: 768px") ? false : true,
+        media: query,
+        addEventListener: (_: string, cb: () => void) => cb(),
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    })
+
+    try {
+      const { findByRole } = render(
+        <DataTable
+          columns={columns}
+          data={rows}
+          mobileCards
+          getRowId={(row) => row.id}
+        />
+      )
+
+      expect(await findByRole("list")).toBeInTheDocument()
+      expect(screen.queryByRole("table")).not.toBeInTheDocument()
+      expect(screen.getByText("Jordan Lee")).toBeInTheDocument()
+      expect(screen.getByText("Engineer")).toBeInTheDocument()
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        writable: true,
+        configurable: true,
+        value: undefined,
+      })
+    }
   })
 
   it("filters when enableFiltering is on", () => {

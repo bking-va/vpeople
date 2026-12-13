@@ -88,7 +88,7 @@ export function TimeOffPolicyForm({ policy }: TimeOffPolicyFormProps) {
           <CardTitle>{policy ? "Edit Policy" : "Create Policy"}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="name">Policy Name *</Label>
               <Input
@@ -121,7 +121,7 @@ export function TimeOffPolicyForm({ policy }: TimeOffPolicyFormProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="country">Country</Label>
               <Input
@@ -145,7 +145,7 @@ export function TimeOffPolicyForm({ policy }: TimeOffPolicyFormProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="accrualPeriod">Accrual Period</Label>
               <Select

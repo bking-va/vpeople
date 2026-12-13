@@ -2,7 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Briefcase, Calendar, ChevronDown, LayoutGrid, Users } from "lucide-react";
+import {
+  Briefcase,
+  Calendar,
+  ChevronDown,
+  LayoutGrid,
+  Menu,
+  Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,6 +19,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { CommandPalette, SearchTrigger } from "@/components/command-palette";
 
 type NavBarProps = {
@@ -19,6 +33,40 @@ type NavBarProps = {
   showAdmin: boolean;
   signOutAction: () => Promise<void>;
 };
+
+const PEOPLE_LINKS = [
+  { href: "/people", label: "Employee list" },
+  { href: "/people/directory", label: "Directory" },
+  { href: "/org-chart", label: "Org chart" },
+  { href: "/seats", label: "Seats" },
+];
+
+const TIME_LINKS = [
+  { href: "/time-off", label: "Time off" },
+  { href: "/time-off/calendar", label: "Who's out" },
+  { href: "/time-tracking", label: "Time tracking" },
+];
+
+const WORK_LINKS = [
+  { href: "/hiring", label: "Hiring" },
+  { href: "/tasks", label: "Tasks" },
+  { href: "/onboarding", label: "Onboarding" },
+  { href: "/offboarding", label: "Offboarding" },
+  { href: "/files", label: "Files" },
+  { href: "/training", label: "Training" },
+  { href: "/assets", label: "Assets" },
+];
+
+const ADMIN_INSIGHT_LINKS = [
+  { href: "/reports", label: "Reports" },
+  { href: "/enps", label: "eNPS" },
+];
+
+const ADMIN_SETUP_LINKS = [
+  { href: "/settings", label: "Settings" },
+  { href: "/admin", label: "Org lists" },
+  { href: "/approvals", label: "Approvals" },
+];
 
 function MenuTrigger({
   icon: Icon,
@@ -31,7 +79,7 @@ function MenuTrigger({
     <DropdownMenuTrigger asChild>
       <button
         type="button"
-        className="flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-primary"
+        className="flex min-h-11 items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-primary"
       >
         <Icon className="h-4 w-4" />
         {label}
@@ -41,8 +89,29 @@ function MenuTrigger({
   );
 }
 
+function SheetNavLink({
+  href,
+  children,
+  onNavigate,
+}: {
+  href: string;
+  children: React.ReactNode;
+  onNavigate: () => void;
+}) {
+  return (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium hover:bg-accent"
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function NavBar({ email, showAdmin, signOutAction }: NavBarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -57,29 +126,128 @@ export function NavBar({ email, showAdmin, signOutAction }: NavBarProps) {
 
   return (
     <>
-      <nav className="border-b bg-white">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4 gap-4">
-          <div className="flex items-center gap-6 min-w-0">
-            <Link href="/" className="text-xl font-bold text-primary shrink-0">
+      <nav className="sticky top-0 z-40 border-b bg-white pt-[env(safe-area-inset-top)]">
+        <div className="container mx-auto flex h-14 items-center justify-between gap-2 px-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <Sheet open={navOpen} onOpenChange={setNavOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="md:hidden"
+                  aria-label="Open menu"
+                >
+                  <Menu />
+                </Button>
+              </SheetTrigger>
+              <SheetContent
+                side="left"
+                className="flex w-[min(20rem,100%)] flex-col gap-0 overflow-y-auto p-0 pb-[env(safe-area-inset-bottom)]"
+              >
+                <SheetHeader className="border-b p-4 text-left">
+                  <SheetTitle>vPeople</SheetTitle>
+                </SheetHeader>
+                <div className="flex-1 space-y-4 p-3">
+                  <div>
+                    <p className="px-3 pb-1 text-xs font-semibold uppercase text-muted-foreground">
+                      People
+                    </p>
+                    {PEOPLE_LINKS.map((link) => (
+                      <SheetNavLink
+                        key={link.href}
+                        href={link.href}
+                        onNavigate={() => setNavOpen(false)}
+                      >
+                        {link.label}
+                      </SheetNavLink>
+                    ))}
+                    {showAdmin ? (
+                      <SheetNavLink
+                        href="/people/new"
+                        onNavigate={() => setNavOpen(false)}
+                      >
+                        New employee
+                      </SheetNavLink>
+                    ) : null}
+                  </div>
+                  <div>
+                    <p className="px-3 pb-1 text-xs font-semibold uppercase text-muted-foreground">
+                      Time
+                    </p>
+                    {TIME_LINKS.map((link) => (
+                      <SheetNavLink
+                        key={link.href}
+                        href={link.href}
+                        onNavigate={() => setNavOpen(false)}
+                      >
+                        {link.label}
+                      </SheetNavLink>
+                    ))}
+                  </div>
+                  <div>
+                    <p className="px-3 pb-1 text-xs font-semibold uppercase text-muted-foreground">
+                      Work
+                    </p>
+                    {WORK_LINKS.map((link) => (
+                      <SheetNavLink
+                        key={link.href}
+                        href={link.href}
+                        onNavigate={() => setNavOpen(false)}
+                      >
+                        {link.label}
+                      </SheetNavLink>
+                    ))}
+                  </div>
+                  {showAdmin ? (
+                    <div>
+                      <p className="px-3 pb-1 text-xs font-semibold uppercase text-muted-foreground">
+                        Admin
+                      </p>
+                      {[...ADMIN_INSIGHT_LINKS, ...ADMIN_SETUP_LINKS].map(
+                        (link) => (
+                          <SheetNavLink
+                            key={link.href}
+                            href={link.href}
+                            onNavigate={() => setNavOpen(false)}
+                          >
+                            {link.label}
+                          </SheetNavLink>
+                        )
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+                <div className="border-t p-4">
+                  {email ? (
+                    <p className="mb-3 truncate text-sm text-muted-foreground">
+                      {email}
+                    </p>
+                  ) : null}
+                  <form action={signOutAction}>
+                    <Button type="submit" variant="outline" className="w-full">
+                      Sign Out
+                    </Button>
+                  </form>
+                </div>
+              </SheetContent>
+            </Sheet>
+            <Link
+              href="/"
+              className="shrink-0 text-xl font-bold text-primary"
+            >
               vPeople
             </Link>
-            <div className="flex items-center gap-4">
+            <div className="hidden items-center gap-4 md:flex">
               <DropdownMenu>
                 <MenuTrigger icon={Users} label="People" />
                 <DropdownMenuContent align="start">
                   <DropdownMenuLabel>People</DropdownMenuLabel>
-                  <DropdownMenuItem asChild>
-                    <Link href="/people">Employee list</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/people/directory">Directory</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/org-chart">Org chart</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/seats">Seats</Link>
-                  </DropdownMenuItem>
+                  {PEOPLE_LINKS.map((link) => (
+                    <DropdownMenuItem key={link.href} asChild>
+                      <Link href={link.href}>{link.label}</Link>
+                    </DropdownMenuItem>
+                  ))}
                   {showAdmin ? (
                     <DropdownMenuItem asChild>
                       <Link href="/people/new">New employee</Link>
@@ -92,15 +260,11 @@ export function NavBar({ email, showAdmin, signOutAction }: NavBarProps) {
                 <MenuTrigger icon={Calendar} label="Time" />
                 <DropdownMenuContent align="start">
                   <DropdownMenuLabel>Time</DropdownMenuLabel>
-                  <DropdownMenuItem asChild>
-                    <Link href="/time-off">Time off</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/time-off/calendar">Who&apos;s out</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/time-tracking">Time tracking</Link>
-                  </DropdownMenuItem>
+                  {TIME_LINKS.map((link) => (
+                    <DropdownMenuItem key={link.href} asChild>
+                      <Link href={link.href}>{link.label}</Link>
+                    </DropdownMenuItem>
+                  ))}
                 </DropdownMenuContent>
               </DropdownMenu>
 
@@ -108,28 +272,17 @@ export function NavBar({ email, showAdmin, signOutAction }: NavBarProps) {
                 <MenuTrigger icon={Briefcase} label="Work" />
                 <DropdownMenuContent align="start">
                   <DropdownMenuLabel>Hiring and tasks</DropdownMenuLabel>
-                  <DropdownMenuItem asChild>
-                    <Link href="/hiring">Hiring</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/tasks">Tasks</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/onboarding">Onboarding</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/offboarding">Offboarding</Link>
-                  </DropdownMenuItem>
+                  {WORK_LINKS.slice(0, 4).map((link) => (
+                    <DropdownMenuItem key={link.href} asChild>
+                      <Link href={link.href}>{link.label}</Link>
+                    </DropdownMenuItem>
+                  ))}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/files">Files</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/training">Training</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/assets">Assets</Link>
-                  </DropdownMenuItem>
+                  {WORK_LINKS.slice(4).map((link) => (
+                    <DropdownMenuItem key={link.href} asChild>
+                      <Link href={link.href}>{link.label}</Link>
+                    </DropdownMenuItem>
+                  ))}
                 </DropdownMenuContent>
               </DropdownMenu>
 
@@ -138,33 +291,30 @@ export function NavBar({ email, showAdmin, signOutAction }: NavBarProps) {
                   <MenuTrigger icon={LayoutGrid} label="Admin" />
                   <DropdownMenuContent align="start">
                     <DropdownMenuLabel>Insights</DropdownMenuLabel>
-                    <DropdownMenuItem asChild>
-                      <Link href="/reports">Reports</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/enps">eNPS</Link>
-                    </DropdownMenuItem>
+                    {ADMIN_INSIGHT_LINKS.map((link) => (
+                      <DropdownMenuItem key={link.href} asChild>
+                        <Link href={link.href}>{link.label}</Link>
+                      </DropdownMenuItem>
+                    ))}
                     <DropdownMenuSeparator />
                     <DropdownMenuLabel>Setup</DropdownMenuLabel>
-                    <DropdownMenuItem asChild>
-                      <Link href="/settings">Settings</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/admin">Org lists</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/approvals">Approvals</Link>
-                    </DropdownMenuItem>
+                    {ADMIN_SETUP_LINKS.map((link) => (
+                      <DropdownMenuItem key={link.href} asChild>
+                        <Link href={link.href}>{link.label}</Link>
+                      </DropdownMenuItem>
+                    ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : null}
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <SearchTrigger onClick={() => setSearchOpen(true)} />
-            <span className="hidden lg:inline text-sm text-gray-600">{email}</span>
-            <form action={signOutAction}>
+            <span className="hidden text-sm text-gray-600 lg:inline">
+              {email}
+            </span>
+            <form action={signOutAction} className="hidden md:block">
               <Button type="submit" variant="outline" size="sm">
                 Sign Out
               </Button>

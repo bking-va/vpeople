@@ -22,7 +22,7 @@ export default async function PeopleOpsNeedsActionPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Needs action</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Needs action</h1>
         <p className="text-muted-foreground">
           People Ops queue. In-app only — nothing is emailed.
         </p>

@@ -63,7 +63,7 @@ export function InlineProfileField({
         <div className="space-y-2">
           <Input value={draft} onChange={(event) => setDraft(event.target.value)} />
           {error ? <p className="text-xs text-destructive">{error}</p> : null}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={save} disabled={saving}>
               Save
             </Button>

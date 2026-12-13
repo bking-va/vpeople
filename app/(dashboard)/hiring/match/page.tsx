@@ -12,7 +12,7 @@ export default async function AdHocCandidateMatchPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Find candidates</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Find candidates</h1>
         <p className="text-muted-foreground">
           Search current and former employees plus ATS applicants from a free-text role. Rankings are
           advisory and stay on this internal hiring surface.
