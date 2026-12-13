@@ -13,7 +13,7 @@ import {
   documents,
   announcements,
 } from "@/lib/db/schema";
-import { eq, and, gte, lte, sql, inArray, isNull } from "drizzle-orm";
+import { eq, and, gte, sql, inArray, isNull } from "drizzle-orm";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { ClockWidget } from "@/components/clock-widget";
+import { DashboardWidgetState } from "@/components/dashboard-widget-state";
+import { loadDashboardWidget } from "@/lib/dashboard-widget";
 import { getWhosOut } from "@/lib/whos-out";
 import { isOutOnDate } from "@/lib/date-overlap";
 import { getTurnoverReport } from "@/lib/reports/turnover";
@@ -65,26 +67,34 @@ export default async function HomePage() {
     redirect("/people");
   }
 
-  // Fetch time-off balances
-  const timeOffData = await db
-    .select({
-      balance: timeOffBalances,
-      policy: timeOffPolicies,
-    })
-    .from(timeOffBalances)
-    .leftJoin(timeOffPolicies, eq(timeOffBalances.policyId, timeOffPolicies.id))
-    .where(eq(timeOffBalances.employeeId, employeeId));
+  const { data: timeOffData, failed: timeOffFailed } = await loadDashboardWidget(
+    "time-off",
+    () =>
+      db
+        .select({
+          balance: timeOffBalances,
+          policy: timeOffPolicies,
+        })
+        .from(timeOffBalances)
+        .leftJoin(timeOffPolicies, eq(timeOffBalances.policyId, timeOffPolicies.id))
+        .where(eq(timeOffBalances.employeeId, employeeId)),
+    []
+  );
 
-  // Fetch all future requests (approved = scheduled, pending = pending)
-  const allFutureRequests = await db
-    .select()
-    .from(timeOffRequests)
-    .where(
-      and(
-        eq(timeOffRequests.employeeId, employeeId),
-        gte(timeOffRequests.startDate, new Date().toISOString().split("T")[0])
-      )
-    );
+  const { data: allFutureRequests } = await loadDashboardWidget(
+    "time-off-requests",
+    () =>
+      db
+        .select()
+        .from(timeOffRequests)
+        .where(
+          and(
+            eq(timeOffRequests.employeeId, employeeId),
+            gte(timeOffRequests.startDate, new Date().toISOString().split("T")[0])
+          )
+        ),
+    []
+  );
 
   // Compute days scheduled and pending for each policy
   const scheduledDaysByPolicy = new Map<number, number>();
@@ -133,12 +143,13 @@ export default async function HomePage() {
   const isManager = directReports.length > 0;
   const isAdmin = session.user.role === "full_admin" || session.user.role === "admin";
 
-  let pendingApprovals: any[] = [];
-  if (isManager || isAdmin) {
-    const reportIds = directReports.map((r) => r.id);
-    
-    const approvalsQuery = isAdmin
-      ? db
+  const reportIds = directReports.map((r) => r.id);
+  const { data: pendingApprovals } = await loadDashboardWidget(
+    "pending-approvals",
+    async () => {
+      if (!(isManager || isAdmin)) return [];
+      if (isAdmin) {
+        return db
           .select({
             request: timeOffRequests,
             employee: employees,
@@ -153,37 +164,36 @@ export default async function HomePage() {
               isNull(timeOffRequests.bambooId)
             )
           )
-          .limit(5)
-      : reportIds.length > 0
-        ? db
-            .select({
-              request: timeOffRequests,
-              employee: employees,
-              policy: timeOffPolicies,
-            })
-            .from(timeOffRequests)
-            .leftJoin(employees, eq(timeOffRequests.employeeId, employees.id))
-            .leftJoin(timeOffPolicies, eq(timeOffRequests.policyId, timeOffPolicies.id))
-            .where(
-              and(
-                eq(timeOffRequests.status, "pending"),
-                isNull(timeOffRequests.bambooId),
-                inArray(timeOffRequests.employeeId, reportIds)
-              )
-            )
-            .limit(5)
-        : Promise.resolve([]);
+          .limit(5);
+      }
+      if (reportIds.length === 0) return [];
+      return db
+        .select({
+          request: timeOffRequests,
+          employee: employees,
+          policy: timeOffPolicies,
+        })
+        .from(timeOffRequests)
+        .leftJoin(employees, eq(timeOffRequests.employeeId, employees.id))
+        .leftJoin(timeOffPolicies, eq(timeOffRequests.policyId, timeOffPolicies.id))
+        .where(
+          and(
+            eq(timeOffRequests.status, "pending"),
+            isNull(timeOffRequests.bambooId),
+            inArray(timeOffRequests.employeeId, reportIds)
+          )
+        )
+        .limit(5);
+    },
+    []
+  );
 
-    pendingApprovals = await approvalsQuery;
-  }
-
-  // Fetch pending timesheet approvals for managers
-  let pendingTimesheetApprovals: any[] = [];
-  if (isManager || isAdmin) {
-    const reportIds = directReports.map((r) => r.id);
-    
-    const timesheetApprovalsQuery = isAdmin
-      ? db
+  const { data: pendingTimesheetApprovals } = await loadDashboardWidget(
+    "pending-timesheets",
+    async () => {
+      if (!(isManager || isAdmin)) return [];
+      if (isAdmin) {
+        return db
           .select({
             timesheet: timesheets,
             employee: employees,
@@ -191,40 +201,45 @@ export default async function HomePage() {
           .from(timesheets)
           .leftJoin(employees, eq(timesheets.employeeId, employees.id))
           .where(eq(timesheets.status, "submitted"))
-          .limit(5)
-      : reportIds.length > 0
-        ? db
-            .select({
-              timesheet: timesheets,
-              employee: employees,
-            })
-            .from(timesheets)
-            .leftJoin(employees, eq(timesheets.employeeId, employees.id))
-            .where(
-              and(
-                eq(timesheets.status, "submitted"),
-                inArray(timesheets.employeeId, reportIds)
-              )
-            )
-            .limit(5)
-        : Promise.resolve([]);
+          .limit(5);
+      }
+      if (reportIds.length === 0) return [];
+      return db
+        .select({
+          timesheet: timesheets,
+          employee: employees,
+        })
+        .from(timesheets)
+        .leftJoin(employees, eq(timesheets.employeeId, employees.id))
+        .where(
+          and(
+            eq(timesheets.status, "submitted"),
+            inArray(timesheets.employeeId, reportIds)
+          )
+        )
+        .limit(5);
+    },
+    []
+  );
 
-    pendingTimesheetApprovals = await timesheetApprovalsQuery;
-  }
-
-  const pendingSignatureDocs = await db
-    .select({
-      id: documents.id,
-      title: documents.title,
-    })
-    .from(documents)
-    .where(
-      and(
-        eq(documents.employeeId, employeeId),
-        eq(documents.status, "pending_signature")
-      )
-    )
-    .limit(5);
+  const { data: pendingSignatureDocs } = await loadDashboardWidget(
+    "pending-signatures",
+    () =>
+      db
+        .select({
+          id: documents.id,
+          title: documents.title,
+        })
+        .from(documents)
+        .where(
+          and(
+            eq(documents.employeeId, employeeId),
+            eq(documents.status, "pending_signature")
+          )
+        )
+        .limit(5),
+    []
+  );
 
   const permissions = await getSessionUserPermissions(session);
   const peopleOps = isPeopleOps({
@@ -235,64 +250,90 @@ export default async function HomePage() {
     isViewingSelf: true,
     canViewSensitivePersonalInfo: permissions.canViewSensitivePersonalInfo === true,
   });
-  const myTasks = (
-    await db
-      .select()
-      .from(employeeTasks)
-      .where(
-        and(
-          eq(employeeTasks.employeeId, employeeId),
-          eq(employeeTasks.status, "pending")
-        )
-      )
-      .limit(8)
-  )
-    .filter((task) =>
-      offboardingTaskVisibleOnProfile({
-        offboardingKind: task.offboardingKind,
-        canViewTerminationDetails: canViewTermDetails,
-        isPeopleOps: peopleOps,
-      })
-    )
-    .slice(0, 5)
-    .map((task) => ({
-      id: task.id,
-      displayTitle: offboardingTaskDisplayTitle({
-        title: task.title,
-        offboardingKind: task.offboardingKind,
-        canViewTerminationDetails: canViewTermDetails,
-      }),
-    }));
-  const needsActionItems = peopleOps
-    ? await listNeedsAction({
-        viewer: {
-          employeeId: currentEmployee.id,
-          accessLevel: currentEmployee.accessLevel,
-          canManageUsers: permissions.canManageUsers,
-        },
-      })
-    : [];
-
-  const turnover = isAdmin ? await getTurnoverReport() : null;
-  const peopleWithoutRaise = isAdmin ? await getPeopleWithoutRaise() : [];
-
-  const onboardingAsOf = new Date().toISOString().slice(0, 10);
-  const onboardingTasks = isAdmin
-    ? await db
-        .select({
-          id: employeeTasks.id,
-          title: employeeTasks.title,
-          dueDate: employeeTasks.dueDate,
-          status: employeeTasks.status,
-        })
+  const { data: myTasks, failed: myTasksFailed } = await loadDashboardWidget(
+    "pending-tasks",
+    async () => {
+      const rows = await db
+        .select()
         .from(employeeTasks)
         .where(
           and(
-            eq(employeeTasks.taskType, "onboarding"),
+            eq(employeeTasks.employeeId, employeeId),
             eq(employeeTasks.status, "pending")
           )
         )
-    : [];
+        .limit(8);
+      return rows
+        .filter((task) =>
+          offboardingTaskVisibleOnProfile({
+            offboardingKind: task.offboardingKind,
+            canViewTerminationDetails: canViewTermDetails,
+            isPeopleOps: peopleOps,
+          })
+        )
+        .slice(0, 5)
+        .map((task) => ({
+          id: task.id,
+          displayTitle: offboardingTaskDisplayTitle({
+            title: task.title,
+            offboardingKind: task.offboardingKind,
+            canViewTerminationDetails: canViewTermDetails,
+          }),
+        }));
+    },
+    []
+  );
+  const { data: needsActionItems, failed: needsActionFailed } =
+    await loadDashboardWidget(
+      "needs-action",
+      async () =>
+        peopleOps
+          ? listNeedsAction({
+              viewer: {
+                employeeId: currentEmployee.id,
+                accessLevel: currentEmployee.accessLevel,
+                canManageUsers: permissions.canManageUsers,
+              },
+            })
+          : [],
+      []
+    );
+
+  const { data: turnover, failed: turnoverFailed } = await loadDashboardWidget(
+    "turnover",
+    async () => (isAdmin ? getTurnoverReport() : null),
+    null
+  );
+  const { data: peopleWithoutRaise, failed: peopleWithoutRaiseFailed } =
+    await loadDashboardWidget(
+      "no-raise",
+      async () => (isAdmin ? getPeopleWithoutRaise() : []),
+      []
+    );
+
+  const onboardingAsOf = new Date().toISOString().slice(0, 10);
+  const { data: onboardingTasks, failed: onboardingFailed } =
+    await loadDashboardWidget(
+      "onboarding-tasks",
+      async () =>
+        isAdmin
+          ? db
+              .select({
+                id: employeeTasks.id,
+                title: employeeTasks.title,
+                dueDate: employeeTasks.dueDate,
+                status: employeeTasks.status,
+              })
+              .from(employeeTasks)
+              .where(
+                and(
+                  eq(employeeTasks.taskType, "onboarding"),
+                  eq(employeeTasks.status, "pending")
+                )
+              )
+          : [],
+      []
+    );
   const onboardingOverdue = onboardingTasks.filter(
     (task) => task.dueDate && task.dueDate < onboardingAsOf
   );
@@ -300,46 +341,62 @@ export default async function HomePage() {
     (task) => !task.dueDate || task.dueDate >= onboardingAsOf
   );
 
-  // Fetch headcount by department
-  const headcountByDept = await db
-    .select({
-      departmentId: employees.departmentId,
-      department: departments,
-      count: sql<number>`count(*)::int`,
-    })
-    .from(employees)
-    .leftJoin(departments, eq(employees.departmentId, departments.id))
-    .where(eq(employees.employmentStatus, "full_time"))
-    .groupBy(employees.departmentId, departments.id, departments.name, departments.description, departments.createdAt, departments.updatedAt);
+  const { data: headcountByDept, failed: headcountFailed } =
+    await loadDashboardWidget(
+      "headcount",
+      () =>
+        db
+          .select({
+            departmentId: employees.departmentId,
+            department: departments,
+            count: sql<number>`count(*)::int`,
+          })
+          .from(employees)
+          .leftJoin(departments, eq(employees.departmentId, departments.id))
+          .where(eq(employees.employmentStatus, "full_time"))
+          .groupBy(employees.departmentId, departments.id, departments.name, departments.description, departments.createdAt, departments.updatedAt),
+      []
+    );
 
-  // Fetch headcount by location
-  const headcountByLocation = await db
-    .select({
-      locationId: employees.locationId,
-      location: locations,
-      count: sql<number>`count(*)::int`,
-    })
-    .from(employees)
-    .leftJoin(locations, eq(employees.locationId, locations.id))
-    .where(eq(employees.employmentStatus, "full_time"))
-    .groupBy(employees.locationId, locations.id, locations.name, locations.address, locations.city, locations.province, locations.country, locations.postalCode, locations.timezone, locations.isHeadquarters, locations.createdAt, locations.updatedAt);
+  const { data: headcountByLocation, failed: locationFailed } =
+    await loadDashboardWidget(
+      "headcount-by-location",
+      () =>
+        db
+          .select({
+            locationId: employees.locationId,
+            location: locations,
+            count: sql<number>`count(*)::int`,
+          })
+          .from(employees)
+          .leftJoin(locations, eq(employees.locationId, locations.id))
+          .where(eq(employees.employmentStatus, "full_time"))
+          .groupBy(employees.locationId, locations.id, locations.name, locations.address, locations.city, locations.province, locations.country, locations.postalCode, locations.timezone, locations.isHeadquarters, locations.createdAt, locations.updatedAt),
+      []
+    );
 
   // Fetch upcoming birthdays (next 30 days)
   const today = new Date();
   const thirtyDaysFromNow = new Date(today);
   thirtyDaysFromNow.setDate(today.getDate() + 30);
 
-  const allEmployees = await db
-    .select({
-      id: employees.id,
-      firstName: employees.firstName,
-      lastName: employees.lastName,
-      preferredName: employees.preferredName,
-      birthDate: employees.birthDate,
-      hireDate: employees.hireDate,
-    })
-    .from(employees)
-    .where(eq(employees.employmentStatus, "full_time"));
+  const { data: allEmployees, failed: celebrationsFailed } =
+    await loadDashboardWidget(
+      "celebrations",
+      () =>
+        db
+          .select({
+            id: employees.id,
+            firstName: employees.firstName,
+            lastName: employees.lastName,
+            preferredName: employees.preferredName,
+            birthDate: employees.birthDate,
+            hireDate: employees.hireDate,
+          })
+          .from(employees)
+          .where(eq(employees.employmentStatus, "full_time")),
+      []
+    );
 
   // Filter for upcoming birthdays
   const upcomingBirthdays = allEmployees
@@ -391,23 +448,38 @@ export default async function HomePage() {
   const weekEnd = new Date(today);
   weekEnd.setDate(today.getDate() + 7);
   const weekEndKey = weekEnd.toISOString().split("T")[0];
-  const whosOut = await getWhosOut(todayKey, weekEndKey);
+  const { data: whosOut, failed: whosOutFailed } = await loadDashboardWidget(
+    "whos-out",
+    () => getWhosOut(todayKey, weekEndKey),
+    []
+  );
   const outToday = whosOut.filter(
     (item) => item.startDate && item.endDate && isOutOnDate(item.startDate, item.endDate, todayKey)
   );
 
   const now = new Date();
-  const activeAnnouncements = await db
-    .select()
-    .from(announcements)
-    .where(
-      and(
-        eq(announcements.isActive, true),
-        sql`(${announcements.expiresAt} IS NULL OR ${announcements.expiresAt} >= ${now})`
-      )
-    )
-    .orderBy(sql`${announcements.publishedAt} desc`)
-    .limit(5);
+  const { data: activeAnnouncements } = await loadDashboardWidget(
+    "announcements",
+    () =>
+      db
+        .select()
+        .from(announcements)
+        .where(
+          and(
+            eq(announcements.isActive, true),
+            sql`(${announcements.expiresAt} IS NULL OR ${announcements.expiresAt} >= ${now})`
+          )
+        )
+        .orderBy(sql`${announcements.publishedAt} desc`)
+        .limit(5),
+    []
+  );
+
+  const todoHasItems =
+    myTasks.length > 0 ||
+    pendingApprovals.length > 0 ||
+    pendingTimesheetApprovals.length > 0 ||
+    pendingSignatureDocs.length > 0;
 
   return (
     <div className="space-y-6">
@@ -433,7 +505,13 @@ export default async function HomePage() {
             </Button>
           </CardHeader>
           <CardContent>
-            <NeedsActionList items={needsActionItems.slice(0, 8)} />
+            <DashboardWidgetState
+              failed={needsActionFailed}
+              empty={needsActionItems.length === 0}
+              emptyMessage="Nothing needs action right now."
+            >
+              <NeedsActionList items={needsActionItems.slice(0, 8)} />
+            </DashboardWidgetState>
           </CardContent>
         </Card>
       )}
@@ -465,7 +543,11 @@ export default async function HomePage() {
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {timeOffDataWithAvailable.length > 0 ? (
+            <DashboardWidgetState
+              failed={timeOffFailed}
+              empty={timeOffDataWithAvailable.length === 0}
+              emptyMessage="No time off policies assigned"
+            >
               <div className="space-y-3">
                 {timeOffDataWithAvailable.map((item) => (
                   <div key={item.balance.id} className="space-y-1">
@@ -490,9 +572,7 @@ export default async function HomePage() {
                   <Link href={`/people/${employeeId}#time-off`}>Request Time Off</Link>
                 </Button>
               </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">No time off policies assigned</p>
-            )}
+            </DashboardWidgetState>
           </CardContent>
         </Card>
 
@@ -503,7 +583,11 @@ export default async function HomePage() {
             <CheckCircle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {myTasks.length > 0 || pendingApprovals.length > 0 || pendingTimesheetApprovals.length > 0 || pendingSignatureDocs.length > 0 ? (
+            <DashboardWidgetState
+              failed={myTasksFailed && !todoHasItems}
+              empty={!todoHasItems}
+              emptyMessage="All caught up! 🎉"
+            >
               <div className="space-y-2">
                 {pendingSignatureDocs.length > 0 && (
                   <div>
@@ -543,6 +627,11 @@ export default async function HomePage() {
                     </Link>
                   </div>
                 )}
+                {myTasksFailed && (
+                  <p className="text-sm text-muted-foreground">
+                    Couldn&apos;t load this section right now.
+                  </p>
+                )}
                 {myTasks.slice(0, 3).map((task) => (
                   <div key={task.id} className="text-sm">
                     <Link href="/tasks" className="text-primary hover:underline">
@@ -556,9 +645,7 @@ export default async function HomePage() {
                   </Link>
                 )}
               </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">All caught up! 🎉</p>
-            )}
+            </DashboardWidgetState>
           </CardContent>
         </Card>
 
@@ -581,13 +668,15 @@ export default async function HomePage() {
           </Card>
         )}
 
-        {turnover && (
+        {isAdmin && (
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium">Turnover (12 mo)</CardTitle>
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
+              {turnover ? (
+                <>
               <div className="text-2xl font-bold">{turnover.turnoverRate}%</div>
               <p className="text-xs text-muted-foreground">
                 {turnover.terminations} terms · {turnover.hires} hires
@@ -609,6 +698,10 @@ export default async function HomePage() {
               <Button asChild size="sm" variant="outline" className="w-full mt-3">
                 <Link href="/reports/turnover">View report</Link>
               </Button>
+                </>
+              ) : (
+                <DashboardWidgetState failed />
+              )}
             </CardContent>
           </Card>
         )}
@@ -620,6 +713,7 @@ export default async function HomePage() {
               <AlertCircle className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
+              <DashboardWidgetState failed={peopleWithoutRaiseFailed}>
               <div className="text-2xl font-bold">{peopleWithoutRaise.length}</div>
               <p className="text-xs text-muted-foreground">Active employees</p>
               <div className="mt-2 space-y-1">
@@ -637,6 +731,7 @@ export default async function HomePage() {
               <Button asChild size="sm" variant="outline" className="w-full mt-3">
                 <Link href="/reports/standard?type=no-raise">View report</Link>
               </Button>
+              </DashboardWidgetState>
             </CardContent>
           </Card>
         )}
@@ -648,6 +743,7 @@ export default async function HomePage() {
               <Clock className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
+              <DashboardWidgetState failed={onboardingFailed}>
               <div className="text-2xl font-bold">{onboardingOverdue.length}</div>
               <p className="text-xs text-muted-foreground">
                 Overdue · {onboardingScheduled.length} scheduled
@@ -655,6 +751,7 @@ export default async function HomePage() {
               <Button asChild size="sm" variant="outline" className="w-full mt-3">
                 <Link href="/onboarding">Open onboarding</Link>
               </Button>
+              </DashboardWidgetState>
             </CardContent>
           </Card>
         )}
@@ -666,6 +763,7 @@ export default async function HomePage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
+            <DashboardWidgetState failed={headcountFailed}>
             <div className="text-2xl font-bold">
               {headcountByDept.reduce((sum, dept) => sum + dept.count, 0)}
             </div>
@@ -678,6 +776,7 @@ export default async function HomePage() {
                 </div>
               ))}
             </div>
+            </DashboardWidgetState>
           </CardContent>
         </Card>
 
@@ -688,6 +787,11 @@ export default async function HomePage() {
             <MapPin className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
+            <DashboardWidgetState
+              failed={locationFailed}
+              empty={headcountByLocation.length === 0}
+              emptyMessage="No location data"
+            >
             <div className="space-y-2">
               {headcountByLocation.map((loc) => (
                 <div key={loc.locationId} className="flex justify-between items-center">
@@ -696,6 +800,7 @@ export default async function HomePage() {
                 </div>
               ))}
             </div>
+            </DashboardWidgetState>
           </CardContent>
         </Card>
 
@@ -706,6 +811,13 @@ export default async function HomePage() {
             <Cake className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
+            <DashboardWidgetState
+              failed={celebrationsFailed}
+              empty={
+                upcomingBirthdays.length === 0 && workAnniversaries.length === 0
+              }
+              emptyMessage="No upcoming celebrations"
+            >
             <div className="space-y-3">
               {upcomingBirthdays.length > 0 && (
                 <div>
@@ -745,10 +857,8 @@ export default async function HomePage() {
                   })}
                 </div>
               )}
-              {upcomingBirthdays.length === 0 && workAnniversaries.length === 0 && (
-                <p className="text-sm text-muted-foreground">No upcoming celebrations</p>
-              )}
             </div>
+            </DashboardWidgetState>
           </CardContent>
         </Card>
 
@@ -783,7 +893,11 @@ export default async function HomePage() {
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {outToday.length > 0 ? (
+            <DashboardWidgetState
+              failed={whosOutFailed}
+              empty={outToday.length === 0}
+              emptyMessage="Nobody is out today"
+            >
               <div className="space-y-2">
                 {outToday.slice(0, 5).map((item) => (
                   <div key={item.requestId} className="text-sm">
@@ -799,18 +913,11 @@ export default async function HomePage() {
                     </span>
                   </div>
                 ))}
-                <Button asChild size="sm" variant="outline" className="w-full mt-2">
-                  <Link href="/time-off/calendar">View calendar</Link>
-                </Button>
               </div>
-            ) : (
-              <div>
-                <p className="text-sm text-muted-foreground">Nobody is out today</p>
-                <Button asChild size="sm" variant="outline" className="w-full mt-2">
-                  <Link href="/time-off/calendar">View calendar</Link>
-                </Button>
-              </div>
-            )}
+            </DashboardWidgetState>
+            <Button asChild size="sm" variant="outline" className="w-full mt-2">
+              <Link href="/time-off/calendar">View calendar</Link>
+            </Button>
           </CardContent>
         </Card>
 

@@ -68,6 +68,9 @@ jobs:
       - name: Run mobile layout unit tests
         run: npm test -- --testPathPattern='page-header.test'
 
+      - name: Run deploy-migration and dashboard widget unit tests
+        run: npm test -- --testPathPattern='deploy-migrations|dashboard-widget|dashboard-error'
+
   test:
     runs-on: ubuntu-latest
 
