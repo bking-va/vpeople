@@ -161,7 +161,7 @@ Hourly cron: `GET /api/cron/bamboo-sync` on `0 * * * *`, authorized with `CRON_S
 1. Click "Deploy with Vercel" in README
 2. Add environment variables
 3. Deploy
-4. Run migrations: `npm run db:migrate`
+4. Production deploys apply pending Drizzle migrations automatically (`vercel-build` when `VERCEL_ENV=production`). Preview deploys do not migrate (they share the production DB).
 5. Seed database: `npm run db:seed`
 
 ### Manual Deployment Steps
@@ -178,7 +178,7 @@ vercel
 # 4. Pull env vars locally
 vercel env pull .env.local
 
-# 5. Run migrations
+# 5. Production deploys migrate automatically. Locally:
 npm run db:migrate
 
 # 6. Seed data
