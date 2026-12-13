@@ -5,8 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  pendingDaysOverlapping,
+  parsePolicyDate,
   projectBalance,
+  usageEventsFromPending,
 } from "@/lib/time-off-policy-math";
 import type { ProjectableBalance } from "@/lib/time-off-balance-types";
 
@@ -23,7 +24,19 @@ export function TimeOffBalanceProjector({
 
   const projections = useMemo(() => {
     const asOf = new Date();
-    const untilDate = new Date(`${until}T00:00:00Z`);
+    const untilDate = parsePolicyDate(until);
+    if (!untilDate) {
+      return balances.map((balance) => ({
+        balance,
+        result: {
+          projected: balance.currentBalance,
+          accrued: 0,
+          forfeited: 0,
+          eligible: true,
+          periods: 0,
+        },
+      }));
+    }
     return balances.map((balance) => ({
       balance,
       result: projectBalance({
@@ -36,7 +49,7 @@ export function TimeOffBalanceProjector({
         maxBalance: balance.maxBalance,
         waitingPeriodDays: balance.waitingPeriodDays,
         hireDate: balance.hireDate,
-        scheduledUsage: pendingDaysOverlapping(
+        usageEvents: usageEventsFromPending(
           balance.pendingRequests,
           asOf,
           untilDate

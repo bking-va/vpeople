@@ -8,6 +8,7 @@ import {
 } from "@/lib/db/schema";
 import {
   projectBalance,
+  usageEventsFromPending,
   type ProjectBalanceResult,
 } from "@/lib/time-off-policy-math";
 import type { ProjectableBalance } from "@/lib/time-off-balance-types";
@@ -109,18 +110,6 @@ export function projectLoadedBalance(
     maxBalance: balance.maxBalance,
     waitingPeriodDays: balance.waitingPeriodDays,
     hireDate: balance.hireDate,
-    usageEvents: balance.pendingRequests
-      .filter((request) => !request.status || request.status === "pending")
-      .filter((request) => {
-        const start = request.startDate.slice(0, 10);
-        const end = request.endDate.slice(0, 10);
-        const from = asOf.toISOString().slice(0, 10);
-        const to = until.toISOString().slice(0, 10);
-        return end >= from && start <= to;
-      })
-      .map((request) => ({
-        at: new Date(`${request.startDate.slice(0, 10)}T00:00:00Z`),
-        days: parseFloat(request.daysRequested) || 0,
-      })),
+    usageEvents: usageEventsFromPending(balance.pendingRequests, asOf, until),
   });
 }

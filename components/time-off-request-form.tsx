@@ -10,8 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import {
-  pendingDaysOverlapping,
+  parsePolicyDate,
   projectBalance,
+  usageEventsFromPending,
 } from "@/lib/time-off-policy-math";
 import type { ProjectableBalance } from "@/lib/time-off-balance-types";
 
@@ -44,7 +45,8 @@ export function TimeOffRequestForm({
   const projection = useMemo(() => {
     if (!selectedBalance || !startDate) return null;
     const asOf = new Date();
-    const until = new Date(`${startDate}T00:00:00Z`);
+    const until = parsePolicyDate(startDate);
+    if (!until) return null;
     return projectBalance({
       currentBalance: selectedBalance.currentBalance,
       asOf,
@@ -55,7 +57,7 @@ export function TimeOffRequestForm({
       maxBalance: selectedBalance.maxBalance,
       waitingPeriodDays: selectedBalance.waitingPeriodDays,
       hireDate: selectedBalance.hireDate,
-      scheduledUsage: pendingDaysOverlapping(
+      usageEvents: usageEventsFromPending(
         selectedBalance.pendingRequests,
         asOf,
         until

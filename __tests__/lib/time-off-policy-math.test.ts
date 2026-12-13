@@ -226,6 +226,24 @@ describe("projectBalance", () => {
     expect(result.projected).toBe(1);
   });
 
+  test("dated pending usage is applied after intervening accrual caps", () => {
+    const result = projectBalance({
+      currentBalance: 11,
+      asOf: new Date("2026-01-15T00:00:00Z"),
+      until: new Date("2026-02-20T00:00:00Z"),
+      accrualRate: 2,
+      accrualPeriod: "monthly",
+      maxCarryover: null,
+      maxBalance: 12,
+      waitingPeriodDays: null,
+      hireDate: "2020-01-01",
+      usageEvents: [{ at: new Date("2026-02-10T00:00:00Z"), days: 3 }],
+    });
+    // Feb 1: 11+2 capped at 12, then Feb 10 usage 3 → 9
+    expect(result.accrued).toBe(1);
+    expect(result.projected).toBe(9);
+  });
+
   test("applies pending usage before January carryover", () => {
     const result = projectBalance({
       currentBalance: 12,
@@ -241,6 +259,55 @@ describe("projectBalance", () => {
     });
     expect(result.forfeited).toBe(0);
     expect(result.projected).toBe(4);
+  });
+
+  test("credits the current period once the waiting period ends inside it", () => {
+    const result = projectBalance({
+      currentBalance: 0,
+      asOf: new Date("2026-04-10T00:00:00Z"),
+      until: new Date("2026-04-20T00:00:00Z"),
+      accrualRate: 1,
+      accrualPeriod: "monthly",
+      maxCarryover: null,
+      maxBalance: null,
+      waitingPeriodDays: 90,
+      hireDate: "2026-01-15",
+    });
+    expect(result.eligible).toBe(true);
+    expect(result.accrued).toBe(1);
+    expect(result.projected).toBe(1);
+  });
+
+  test("does not claw back a live balance that is already above maxBalance", () => {
+    const result = projectBalance({
+      currentBalance: 15,
+      asOf: new Date("2026-01-15T00:00:00Z"),
+      until: new Date("2026-03-15T00:00:00Z"),
+      accrualRate: 1,
+      accrualPeriod: "monthly",
+      maxCarryover: null,
+      maxBalance: 12,
+      waitingPeriodDays: null,
+      hireDate: "2020-01-01",
+    });
+    expect(result.accrued).toBe(0);
+    expect(result.projected).toBe(15);
+  });
+
+  test("returns the current balance when until is an invalid date", () => {
+    const result = projectBalance({
+      currentBalance: 4,
+      asOf: new Date("2026-03-01T00:00:00Z"),
+      until: new Date("invalid"),
+      accrualRate: 1,
+      accrualPeriod: "monthly",
+      maxCarryover: null,
+      maxBalance: null,
+      waitingPeriodDays: null,
+      hireDate: "2020-01-01",
+    });
+    expect(result.projected).toBe(4);
+    expect(result.accrued).toBe(0);
   });
 
   test("subtracts scheduled usage from the projected balance", () => {

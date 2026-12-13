@@ -254,7 +254,33 @@ function capBalance(value: number, maxBalance: number | null | undefined): numbe
   return Math.min(value, maxBalance);
 }
 
+/** Accrual never claws back a live balance that is already above max. */
+function applyAccrual(
+  balance: number,
+  amount: number,
+  maxBalance: number | null | undefined
+): { next: number; applied: number } {
+  if (amount <= 0) return { next: balance, applied: 0 };
+  const next = capBalance(balance + amount, maxBalance);
+  const applied = round2(next - balance);
+  if (applied <= 0) return { next: balance, applied: 0 };
+  return { next: round2(next), applied };
+}
+
+export function parsePolicyDate(value: string | null | undefined): Date | null {
+  return parseUtcDateOnly(value);
+}
+
 export function projectBalance(input: ProjectBalanceInput): ProjectBalanceResult {
+  if (Number.isNaN(input.asOf.getTime()) || Number.isNaN(input.until.getTime())) {
+    return {
+      projected: round2(Math.max(0, input.currentBalance)),
+      accrued: 0,
+      forfeited: 0,
+      eligible: false,
+      periods: 0,
+    };
+  }
   const until = input.until.getTime() < input.asOf.getTime() ? input.asOf : input.until;
   const eligible = isWaitingPeriodComplete({
     hireDate: input.hireDate,
@@ -271,6 +297,10 @@ export function projectBalance(input: ProjectBalanceInput): ProjectBalanceResult
     const at = periodStartDate(input.accrualPeriod || "", key);
     if (!at) continue;
     events.push({ kind: "accrual", at, key });
+  }
+  const currentPeriodEvent = currentPeriodWaitingAccrual(input, until);
+  if (currentPeriodEvent) {
+    events.push(currentPeriodEvent);
   }
   if (input.usageEvents && input.usageEvents.length > 0) {
     for (const usage of input.usageEvents) {
@@ -317,10 +347,10 @@ export function projectBalance(input: ProjectBalanceInput): ProjectBalanceResult
     ) {
       continue;
     }
-    if (amount <= 0) continue;
-    const next = capBalance(balance + amount, input.maxBalance);
-    accrued = round2(accrued + (next - balance));
-    balance = round2(next);
+    const credited = applyAccrual(balance, amount, input.maxBalance);
+    if (credited.applied <= 0) continue;
+    accrued = round2(accrued + credited.applied);
+    balance = credited.next;
   }
 
   const projected = round2(Math.max(0, balance));
@@ -330,31 +360,87 @@ export function projectBalance(input: ProjectBalanceInput): ProjectBalanceResult
     accrued: round2(accrued),
     forfeited: round2(forfeited),
     eligible,
-    periods: keys.length,
+    periods: keys.length + (currentPeriodEvent ? 1 : 0),
   };
 }
 
+function currentPeriodWaitingAccrual(
+  input: ProjectBalanceInput,
+  until: Date
+): Extract<ProjectionEvent, { kind: "accrual" }> | null {
+  const period = input.accrualPeriod || "";
+  if (!period || period === "none") return null;
+  if (
+    isWaitingPeriodComplete({
+      hireDate: input.hireDate,
+      waitingPeriodDays: input.waitingPeriodDays,
+      asOf: input.asOf,
+    })
+  ) {
+    return null;
+  }
+  const key = accrualPeriodKey(period, input.asOf);
+  if (!key) return null;
+  const periodEnd = periodEndDate(period, key);
+  const untilDate = parseUtcDateOnly(utcDateKey(until)) ?? until;
+  const eligibilityAsOf =
+    periodEnd && periodEnd.getTime() < untilDate.getTime() ? periodEnd : untilDate;
+  if (
+    !isWaitingPeriodComplete({
+      hireDate: input.hireDate,
+      waitingPeriodDays: input.waitingPeriodDays,
+      asOf: eligibilityAsOf,
+    })
+  ) {
+    return null;
+  }
+  const eligibleOn = waitingPeriodEndDate(
+    input.hireDate ?? "",
+    input.waitingPeriodDays ?? 0
+  );
+  const at = parseUtcDateOnly(eligibleOn) ?? input.asOf;
+  return { kind: "accrual", at, key };
+}
+
+type PendingLeave = {
+  startDate: string;
+  endDate: string;
+  daysRequested: string | number;
+  status?: string | null;
+};
+
 /** Pending requests only — approved leave is already deducted from the live balance. */
-export function pendingDaysOverlapping(
-  requests: Array<{
-    startDate: string;
-    endDate: string;
-    daysRequested: string | number;
-    status?: string | null;
-  }>,
+export function usageEventsFromPending(
+  requests: PendingLeave[],
   asOf: Date,
   until: Date
-): number {
+): Array<{ at: Date; days: number }> {
+  if (Number.isNaN(asOf.getTime()) || Number.isNaN(until.getTime())) return [];
   const from = utcDateKey(asOf);
   const to = utcDateKey(until.getTime() < asOf.getTime() ? asOf : until);
-  let sum = 0;
+  const events: Array<{ at: Date; days: number }> = [];
   for (const request of requests) {
     if (request.status && request.status !== "pending") continue;
     const start = String(request.startDate).slice(0, 10);
     const end = String(request.endDate).slice(0, 10);
     if (end < from || start > to) continue;
     const days = parseFloat(String(request.daysRequested));
-    if (Number.isFinite(days) && days > 0) sum += days;
+    const at = parseUtcDateOnly(start);
+    if (!at || !Number.isFinite(days) || days <= 0) continue;
+    events.push({ at, days });
   }
-  return round2(sum);
+  return events;
+}
+
+export function pendingDaysOverlapping(
+  requests: PendingLeave[],
+  asOf: Date,
+  until: Date
+): number {
+  return round2(
+    usageEventsFromPending(requests, asOf, until).reduce(
+      (sum, event) => sum + event.days,
+      0
+    )
+  );
 }
