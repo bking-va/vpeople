@@ -262,10 +262,14 @@ function displayValue(value: unknown): string {
 
 function formatContact(contact: Record<string, unknown> | undefined): string {
   if (!contact) return "(none)";
-  const bits = [contact.name, contact.relationship, contact.phone]
-    .filter((value) => typeof value === "string" && value.trim())
-    .map((value) => String(value));
-  return bits.join(" · ") || "(none)";
+  return [
+    displayValue(contact.name),
+    displayValue(contact.relationship),
+    displayValue(contact.phone),
+    `alt ${displayValue(contact.alternatePhone)}`,
+    displayValue(contact.email),
+    contact.isPrimary === true ? "Primary" : "Not primary",
+  ].join(" · ");
 }
 
 export function profileChangeFieldDiffs(opts: {

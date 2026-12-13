@@ -304,6 +304,38 @@ describe("applying and displaying change requests", () => {
     expect(summary).toContain("555-0100");
     expect(summary).toContain("(none)");
     expect(summary.toLowerCase()).not.toContain("sin");
+
+    const emailOnly = profileChangeFieldDiffs({
+      group: "emergency_contacts",
+      payload: {
+        contacts: [
+          {
+            name: "Grace",
+            relationship: "Partner",
+            phone: "555-0100",
+            alternatePhone: "555-0199",
+            email: "new@vendasta.com",
+            isPrimary: false,
+          },
+        ],
+      },
+      previousValues: {
+        contacts: [
+          {
+            name: "Grace",
+            relationship: "Partner",
+            phone: "555-0100",
+            email: "old@vendasta.com",
+            isPrimary: true,
+          },
+        ],
+      },
+    });
+    expect(emailOnly[0]?.from).toContain("old@vendasta.com");
+    expect(emailOnly[0]?.from).toContain("Primary");
+    expect(emailOnly[0]?.to).toContain("new@vendasta.com");
+    expect(emailOnly[0]?.to).toContain("555-0199");
+    expect(emailOnly[0]?.to).toContain("Not primary");
   });
 
   test("timeline detail never prints sensitive fields", () => {
