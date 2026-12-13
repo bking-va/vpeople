@@ -14,6 +14,7 @@ import {
   canSubmitProfileChange,
   isProfileChangeGroup,
   profileChangeTimelineDetail,
+  profileChangeVisibleOnTimeline,
   sanitizeProfileChangePayload,
   stripSensitiveSelfServiceKeys,
   type ProfileChangeGroup,
@@ -158,8 +159,29 @@ export async function listProfileChanges(opts: {
     .orderBy(desc(profileChangeRequests.createdAt));
 }
 
+class ReviewConflictError extends Error {
+  constructor() {
+    super("This request was already reviewed");
+  }
+}
+
+class ApplyFailedError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+type ProfileChangeWriter = {
+  delete: typeof db.delete;
+  insert: typeof db.insert;
+  update: typeof db.update;
+};
+
 async function applyApprovedChange(
-  row: ProfileChangeRow
+  row: ProfileChangeRow,
+  tx: ProfileChangeWriter
 ): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   if (!isProfileChangeGroup(row.fieldGroup)) {
     return { ok: false, status: 400, error: "Unknown change type" };
@@ -168,11 +190,11 @@ async function applyApprovedChange(
 
   if (row.fieldGroup === "emergency_contacts") {
     const contacts = Array.isArray(payload.contacts) ? payload.contacts : [];
-    await db
+    await tx
       .delete(emergencyContacts)
       .where(eq(emergencyContacts.employeeId, row.employeeId));
     if (contacts.length > 0) {
-      await db.insert(emergencyContacts).values(
+      await tx.insert(emergencyContacts).values(
         contacts.map((contact) => ({
           employeeId: row.employeeId,
           name: String(contact.name ?? ""),
@@ -193,7 +215,7 @@ async function applyApprovedChange(
   if (Object.keys(patch).length === 0) {
     return { ok: false, status: 400, error: "Nothing to apply" };
   }
-  await db
+  await tx
     .update(employees)
     .set({ ...patch, updatedAt: new Date() })
     .where(eq(employees.id, row.employeeId));
@@ -225,67 +247,99 @@ export async function reviewProfileChange(opts: {
     .where(eq(profileChangeRequests.id, opts.requestId))
     .limit(1);
   if (!row) return { ok: false, status: 404, error: "Not found" };
-  if (row.status !== "pending") {
-    return { ok: false, status: 409, error: "This request was already reviewed" };
-  }
 
   const allowed = await scopedEmployeeIds(opts.viewer);
   if (!employeeInScope(row.employeeId, allowed)) {
     return { ok: false, status: 404, error: "Not found" };
   }
-
-  if (opts.action === "approve") {
-    const applied = await applyApprovedChange(row);
-    if (!applied.ok) return applied;
+  if (row.status !== "pending") {
+    return { ok: false, status: 409, error: "This request was already reviewed" };
   }
 
   const status: ProfileChangeStatus = opts.action === "approve" ? "approved" : "rejected";
-  const [updated] = await db
-    .update(profileChangeRequests)
-    .set({
-      status,
-      reviewedById: opts.actorId,
-      reviewedAt: new Date(),
-      reviewNotes: opts.notes?.trim() || null,
-      updatedAt: new Date(),
-    })
-    .where(eq(profileChangeRequests.id, opts.requestId))
-    .returning();
-
-  await createAuditLog({
-    employeeId: opts.actorId,
-    action:
-      opts.action === "approve" ? "profile_change_approved" : "profile_change_rejected",
-    entityType: "profile_change_request",
-    entityId: String(opts.requestId),
-    changes: stripSensitiveSelfServiceKeys({
-      fieldGroup: row.fieldGroup,
-      payload: row.payload,
-      previousValues: row.previousValues,
-      status,
-    }),
-  });
-
-  return { ok: true, request: updated };
+  try {
+    const updated = await db.transaction(async (tx) => {
+      const [claimed] = await tx
+        .update(profileChangeRequests)
+        .set({
+          status,
+          reviewedById: opts.actorId,
+          reviewedAt: new Date(),
+          reviewNotes: opts.notes?.trim() || null,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(profileChangeRequests.id, opts.requestId),
+            eq(profileChangeRequests.status, "pending")
+          )
+        )
+        .returning();
+      if (!claimed) {
+        throw new ReviewConflictError();
+      }
+      if (opts.action === "approve") {
+        const applied = await applyApprovedChange(claimed, tx);
+        if (!applied.ok) {
+          throw new ApplyFailedError(applied.status, applied.error);
+        }
+      }
+      await createAuditLog({
+        employeeId: opts.actorId,
+        action:
+          opts.action === "approve"
+            ? "profile_change_approved"
+            : "profile_change_rejected",
+        entityType: "profile_change_request",
+        entityId: String(opts.requestId),
+        changes: stripSensitiveSelfServiceKeys({
+          fieldGroup: claimed.fieldGroup,
+          payload: claimed.payload,
+          previousValues: claimed.previousValues,
+          status,
+        }),
+        tx,
+      });
+      return claimed;
+    });
+    return { ok: true, request: updated };
+  } catch (error) {
+    if (error instanceof ReviewConflictError) {
+      return { ok: false, status: 409, error: error.message };
+    }
+    if (error instanceof ApplyFailedError) {
+      return { ok: false, status: error.status, error: error.message };
+    }
+    throw error;
+  }
 }
 
 export function profileChangeEvents(
-  rows: Array<Pick<ProfileChangeRow, "id" | "fieldGroup" | "status" | "payload" | "createdAt" | "reviewedAt">>
+  rows: Array<Pick<ProfileChangeRow, "id" | "fieldGroup" | "status" | "payload" | "createdAt" | "reviewedAt">>,
+  opts: { canSeePayload: boolean } = { canSeePayload: false }
 ) {
-  return rows.map((row) => ({
-    id: `profile-change-${row.id}`,
-    date: (row.reviewedAt ?? row.createdAt).toISOString().slice(0, 10),
-    kind: "profile_change" as const,
-    title:
-      row.status === "pending"
-        ? "Profile change requested"
-        : row.status === "approved"
-          ? "Profile change approved"
-          : "Profile change rejected",
-    detail: profileChangeTimelineDetail({
-      group: row.fieldGroup,
-      status: row.status,
-      payload: row.payload,
-    }),
-  }));
+  return rows
+    .filter((row) =>
+      profileChangeVisibleOnTimeline({
+        status: row.status,
+        canSeePayload: opts.canSeePayload,
+      })
+    )
+    .map((row) => ({
+      id: `profile-change-${row.id}`,
+      date: (row.reviewedAt ?? row.createdAt).toISOString().slice(0, 10),
+      kind: "profile_change" as const,
+      title:
+        row.status === "pending"
+          ? "Profile change requested"
+          : row.status === "approved"
+            ? "Profile change approved"
+            : "Profile change rejected",
+      detail: profileChangeTimelineDetail({
+        group: row.fieldGroup,
+        status: row.status,
+        payload: opts.canSeePayload ? row.payload : {},
+        includePayload: opts.canSeePayload,
+      }),
+    }));
 }

@@ -29,6 +29,7 @@ export async function getEmployeeTimeline(opts: {
   canViewDocuments: boolean;
   canViewStatusHistory: boolean;
   canViewTerminationDetails: boolean;
+  canSeeProfileChangePayload?: boolean;
 }): Promise<TimelineEvent[]> {
   const [employee] = await db
     .select({
@@ -168,7 +169,11 @@ export async function getEmployeeTimeline(opts: {
     })
     .from(profileChangeRequests)
     .where(eq(profileChangeRequests.employeeId, opts.employeeId));
-  events.push(...profileChangeEvents(profileChanges));
+  events.push(
+    ...profileChangeEvents(profileChanges, {
+      canSeePayload: opts.canSeeProfileChangePayload === true,
+    })
+  );
 
   return mergeTimelineEvents(events);
 }

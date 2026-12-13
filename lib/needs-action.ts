@@ -14,7 +14,7 @@ import { employeeInScope, scopedEmployeeIds, type EmployeeScopeViewer } from "@/
 import { canCompleteAssignedTask } from "@/lib/task-completion";
 import { getVisiblePendingApprovals } from "@/lib/approvals";
 import { employeeDisplayName } from "@/lib/org-chart";
-import { profileChangeTitle } from "@/lib/self-service";
+import { profileChangeReviewSummary, profileChangeTitle } from "@/lib/self-service";
 import { isOlderThanHours, isOverdueOn, utcToday } from "@/lib/date-windows";
 
 export const STALE_NEW_APPLICANT_HOURS = 48;
@@ -36,6 +36,7 @@ export type NeedsActionItem = {
   title: string;
   subtitle: string;
   href: string;
+  detail?: string;
   action: "approve" | "open" | "complete" | "review_profile_change";
   requestId?: number;
   stepOrder?: number;
@@ -59,6 +60,8 @@ export async function listNeedsAction(opts: {
       id: profileChangeRequests.id,
       employeeId: profileChangeRequests.employeeId,
       fieldGroup: profileChangeRequests.fieldGroup,
+      payload: profileChangeRequests.payload,
+      previousValues: profileChangeRequests.previousValues,
       firstName: employees.firstName,
       lastName: employees.lastName,
       preferredName: employees.preferredName,
@@ -75,6 +78,11 @@ export async function listNeedsAction(opts: {
       kind: "profile_change",
       title: profileChangeTitle(row.fieldGroup),
       subtitle: `${employeeDisplayName(row)} · awaiting review`,
+      detail: profileChangeReviewSummary({
+        group: row.fieldGroup,
+        payload: row.payload,
+        previousValues: row.previousValues,
+      }),
       href: `/people/${row.employeeId}?tab=personal`,
       action: "review_profile_change",
       profileChangeId: row.id,

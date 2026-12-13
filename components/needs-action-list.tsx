@@ -73,6 +73,11 @@ export function NeedsActionList({ items }: { items: NeedsActionItem[] }) {
               {row.original.title}
             </Link>
             <p className="text-xs text-muted-foreground">{row.original.subtitle}</p>
+            {row.original.detail ? (
+              <p className="mt-1 max-w-md whitespace-pre-wrap break-words text-xs text-muted-foreground">
+                {row.original.detail}
+              </p>
+            ) : null}
           </div>
         ),
       },

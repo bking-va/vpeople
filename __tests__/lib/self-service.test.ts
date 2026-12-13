@@ -7,8 +7,12 @@ import {
   SENSITIVE_SELF_SERVICE_KEYS,
   applyEmployeePatchFromPayload,
   canReviewProfileChange,
+  canSeeProfileChangePayload,
   canSubmitProfileChange,
+  profileChangeFieldDiffs,
+  profileChangeReviewSummary,
   profileChangeTimelineDetail,
+  profileChangeVisibleOnTimeline,
   sanitizeProfileChangePayload,
   stripSensitiveSelfServiceKeys,
 } from "@/lib/self-service";
@@ -26,6 +30,79 @@ describe("self-service permissions", () => {
     ).toBe(false);
     expect(
       canSubmitProfileChange({ isSelf: false, accessLevel: "manager" })
+    ).toBe(false);
+  });
+
+  test("only self and People Ops see pending profile-change payloads on the timeline", () => {
+    expect(
+      canSeeProfileChangePayload({ isSelf: true, canReview: false })
+    ).toBe(true);
+    expect(
+      canSeeProfileChangePayload({ isSelf: false, canReview: true })
+    ).toBe(true);
+    expect(
+      canSeeProfileChangePayload({ isSelf: false, canReview: false })
+    ).toBe(false);
+
+    expect(
+      profileChangeVisibleOnTimeline({
+        status: "pending",
+        canSeePayload: false,
+      })
+    ).toBe(false);
+    expect(
+      profileChangeVisibleOnTimeline({
+        status: "rejected",
+        canSeePayload: false,
+      })
+    ).toBe(false);
+    expect(
+      profileChangeVisibleOnTimeline({
+        status: "approved",
+        canSeePayload: false,
+      })
+    ).toBe(true);
+    expect(
+      profileChangeVisibleOnTimeline({
+        status: "pending",
+        canSeePayload: true,
+      })
+    ).toBe(true);
+
+    const redacted = profileChangeTimelineDetail({
+      group: "address",
+      status: "approved",
+      payload: {
+        addressStreet1: "12 Secret Ave",
+        addressCity: "Saskatoon",
+      },
+      includePayload: false,
+    });
+    expect(redacted).toBe("approved · address");
+    expect(redacted).not.toContain("Secret");
+    expect(redacted).not.toContain("Saskatoon");
+
+    const managerCanReview = canReviewProfileChange({
+      accessLevel: "manager",
+      canManageUsers: false,
+    });
+    const regionalCanReview = canReviewProfileChange({
+      accessLevel: "regional_view",
+      canManageUsers: false,
+    });
+    expect(managerCanReview).toBe(false);
+    expect(regionalCanReview).toBe(false);
+    expect(
+      canSeeProfileChangePayload({
+        isSelf: false,
+        canReview: managerCanReview,
+      })
+    ).toBe(false);
+    expect(
+      canSeeProfileChangePayload({
+        isSelf: false,
+        canReview: regionalCanReview,
+      })
     ).toBe(false);
   });
 
@@ -195,6 +272,38 @@ describe("applying and displaying change requests", () => {
     expect(applyEmployeePatchFromPayload("emergency_contacts", { contacts: [] })).toEqual(
       {}
     );
+  });
+
+  test("review diffs show proposed vs current values without sensitive fields", () => {
+    const diffs = profileChangeFieldDiffs({
+      group: "address",
+      payload: {
+        addressStreet1: "12 New Ave",
+        addressCity: "Saskatoon",
+        sin: "111",
+      },
+      previousValues: {
+        addressStreet1: "1 Old St",
+        addressCity: "Regina",
+      },
+    });
+    expect(diffs).toEqual(
+      expect.arrayContaining([
+        { label: "Street", from: "1 Old St", to: "12 New Ave" },
+        { label: "City", from: "Regina", to: "Saskatoon" },
+      ])
+    );
+    const summary = profileChangeReviewSummary({
+      group: "emergency_contacts",
+      payload: {
+        contacts: [{ name: "Grace", relationship: "Partner", phone: "555-0100", sin: "x" }],
+      },
+      previousValues: { contacts: [] },
+    });
+    expect(summary).toContain("Grace");
+    expect(summary).toContain("555-0100");
+    expect(summary).toContain("(none)");
+    expect(summary.toLowerCase()).not.toContain("sin");
   });
 
   test("timeline detail never prints sensitive fields", () => {

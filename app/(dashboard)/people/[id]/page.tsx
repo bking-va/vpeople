@@ -80,8 +80,14 @@ import { getEmployeeTimeline } from "@/lib/timeline";
 import { ProfileTimeline } from "@/components/profile-timeline";
 import { InlineProfileField } from "@/components/inline-profile-field";
 import { SelfServiceChangeForm } from "@/components/self-service-change-form";
+import { ProfileChangeReviewPanel } from "@/components/profile-change-review";
 import { TimeOffRequestForm } from "@/components/time-off-request-form";
-import { isProfileChangeGroup, type ProfileChangeGroup } from "@/lib/self-service";
+import {
+  canReviewProfileChange,
+  canSeeProfileChangePayload,
+  isProfileChangeGroup,
+  type ProfileChangeGroup,
+} from "@/lib/self-service";
 
 export default async function EmployeeProfilePage({
   params,
@@ -337,6 +343,14 @@ export default async function EmployeeProfilePage({
     canManageUsers: permissions.canManageUsers,
     accessLevel: viewerAccessLevel,
   });
+  const canReviewChanges = canReviewProfileChange({
+    accessLevel: viewerAccessLevel ?? "employee",
+    canManageUsers: permissions.canManageUsers,
+  });
+  const canSeeChangePayload = canSeeProfileChangePayload({
+    isSelf: isViewingSelf,
+    canReview: canReviewChanges,
+  });
 
   const timeOffData = await db
     .select({
@@ -376,7 +390,7 @@ export default async function EmployeeProfilePage({
     .where(eq(emergencyContacts.employeeId, employeeId));
 
   const profileChanges =
-    isViewingSelf || canHrEditProfile
+    isViewingSelf || canReviewChanges
       ? await db
           .select()
           .from(profileChangeRequests)
@@ -446,6 +460,7 @@ export default async function EmployeeProfilePage({
     canViewDocuments: canViewDocs,
     canViewStatusHistory: canViewLedger,
     canViewTerminationDetails: canViewTermDetails,
+    canSeeProfileChangePayload: canSeeChangePayload,
   });
   const employeeDocs = canViewDocs
     ? await db
@@ -644,6 +659,18 @@ export default async function EmployeeProfilePage({
         </TabsList>
 
         <TabsContent value="personal" className="space-y-4 overflow-x-clip">
+          {canReviewChanges ? (
+            <ProfileChangeReviewPanel
+              requests={profileChanges
+                .filter((row) => row.status === "pending")
+                .map((row) => ({
+                  id: row.id,
+                  fieldGroup: row.fieldGroup,
+                  payload: row.payload,
+                  previousValues: row.previousValues,
+                }))}
+            />
+          ) : null}
           {canSelfService ? (
             <SelfServiceChangeForm
               employeeId={employee.id}

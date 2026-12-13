@@ -64,6 +64,7 @@ describe("NeedsActionList", () => {
             kind: "profile_change",
             title: "Profile change · preferred name",
             subtitle: "Ada Lovelace · awaiting review",
+            detail: "Preferred name: Tess → Tessa",
             href: "/people/1?tab=personal",
             action: "review_profile_change",
             profileChangeId: 12,
@@ -73,5 +74,6 @@ describe("NeedsActionList", () => {
     );
     expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+    expect(screen.getByText("Preferred name: Tess → Tessa")).toBeInTheDocument();
   });
 });
