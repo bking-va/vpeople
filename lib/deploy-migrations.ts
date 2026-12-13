@@ -17,9 +17,11 @@ const DESTRUCTIVE_PATTERNS: { kind: string; pattern: RegExp }[] = [
   { kind: "DROP DATABASE", pattern: /\bDROP\s+DATABASE\b/i },
 ];
 
+export const PG_CONNECT_TIMEOUT_MS = 10_000;
+
 export type DeployMigrationPlan =
   | { type: "migrate" }
-  | { type: "check"; failOnPending: boolean }
+  | { type: "check" }
   | { type: "skip" };
 
 export type LocalMigration = { tag: string; when: number };
@@ -36,7 +38,7 @@ export function planDeployMigrations(input: {
   }
   if (input.vercelEnv === "preview") {
     // Previews share the production Neon DB. Never migrate it; warn on pending.
-    return { type: "check", failOnPending: false };
+    return { type: "check" };
   }
   return { type: "skip" };
 }
@@ -85,6 +87,12 @@ export function redactSecrets(text: string): string {
   return text
     .replace(/postgres(?:ql)?:\/\/\S+/gi, "postgresql://***")
     .replace(/DATABASE_URL[^\s]*/gi, "DATABASE_URL=***");
+}
+
+export function isMissingMigrationsRelation(error: unknown): boolean {
+  if (!error || typeof error !== "object" || !("code" in error)) return false;
+  const code = (error as { code?: unknown }).code;
+  return code === "42P01" || code === "3F000";
 }
 
 export function loadLocalMigrationsFromDisk(
@@ -182,7 +190,10 @@ export async function readLastAppliedMigrationCreatedAt(
   databaseUrl: string
 ): Promise<number | null> {
   const { Pool } = await import("pg");
-  const pool = new Pool({ connectionString: databaseUrl });
+  const pool = new Pool({
+    connectionString: databaseUrl,
+    connectionTimeoutMillis: PG_CONNECT_TIMEOUT_MS,
+  });
   try {
     const result = await pool.query<{ created_at: string | number | bigint | null }>(
       `select created_at from drizzle.__drizzle_migrations order by created_at desc limit 1`
@@ -190,10 +201,8 @@ export async function readLastAppliedMigrationCreatedAt(
     if (result.rows.length === 0) return 0;
     return Number(result.rows[0].created_at);
   } catch (error) {
+    if (isMissingMigrationsRelation(error)) return null;
     const message = error instanceof Error ? error.message : String(error);
-    if (/42P01|does not exist/i.test(message)) {
-      return null;
-    }
     throw new Error(redactSecrets(message));
   } finally {
     await pool.end();

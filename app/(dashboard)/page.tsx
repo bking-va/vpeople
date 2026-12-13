@@ -31,7 +31,10 @@ import {
 } from "lucide-react";
 import { ClockWidget } from "@/components/clock-widget";
 import { DashboardWidgetState } from "@/components/dashboard-widget-state";
-import { loadDashboardWidget } from "@/lib/dashboard-widget";
+import {
+  loadDashboardWidget,
+  todoWidgetPresentation,
+} from "@/lib/dashboard-widget";
 import { getWhosOut } from "@/lib/whos-out";
 import { isOutOnDate } from "@/lib/date-overlap";
 import { getTurnoverReport } from "@/lib/reports/turnover";
@@ -81,7 +84,8 @@ export default async function HomePage() {
     []
   );
 
-  const { data: allFutureRequests } = await loadDashboardWidget(
+  const { data: allFutureRequests, failed: timeOffRequestsFailed } =
+    await loadDashboardWidget(
     "time-off-requests",
     () =>
       db
@@ -144,7 +148,8 @@ export default async function HomePage() {
   const isAdmin = session.user.role === "full_admin" || session.user.role === "admin";
 
   const reportIds = directReports.map((r) => r.id);
-  const { data: pendingApprovals } = await loadDashboardWidget(
+  const { data: pendingApprovals, failed: approvalsFailed } =
+    await loadDashboardWidget(
     "pending-approvals",
     async () => {
       if (!(isManager || isAdmin)) return [];
@@ -188,7 +193,8 @@ export default async function HomePage() {
     []
   );
 
-  const { data: pendingTimesheetApprovals } = await loadDashboardWidget(
+  const { data: pendingTimesheetApprovals, failed: timesheetsFailed } =
+    await loadDashboardWidget(
     "pending-timesheets",
     async () => {
       if (!(isManager || isAdmin)) return [];
@@ -222,7 +228,8 @@ export default async function HomePage() {
     []
   );
 
-  const { data: pendingSignatureDocs } = await loadDashboardWidget(
+  const { data: pendingSignatureDocs, failed: signaturesFailed } =
+    await loadDashboardWidget(
     "pending-signatures",
     () =>
       db
@@ -458,7 +465,8 @@ export default async function HomePage() {
   );
 
   const now = new Date();
-  const { data: activeAnnouncements } = await loadDashboardWidget(
+  const { data: activeAnnouncements, failed: announcementsFailed } =
+    await loadDashboardWidget(
     "announcements",
     () =>
       db
@@ -480,6 +488,13 @@ export default async function HomePage() {
     pendingApprovals.length > 0 ||
     pendingTimesheetApprovals.length > 0 ||
     pendingSignatureDocs.length > 0;
+  const todoState = todoWidgetPresentation({
+    hasItems: todoHasItems,
+    tasksFailed: myTasksFailed,
+    approvalsFailed,
+    timesheetsFailed,
+    signaturesFailed,
+  });
 
   return (
     <div className="space-y-6">
@@ -516,18 +531,20 @@ export default async function HomePage() {
         </Card>
       )}
 
-      {activeAnnouncements.length > 0 && (
+      {(announcementsFailed || activeAnnouncements.length > 0) && (
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium">Announcements</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {activeAnnouncements.map((item) => (
-              <div key={item.id} className="border-l-2 border-primary pl-3">
-                <p className="font-medium text-sm">{item.title}</p>
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{item.body}</p>
-              </div>
-            ))}
+            <DashboardWidgetState failed={announcementsFailed}>
+              {activeAnnouncements.map((item) => (
+                <div key={item.id} className="border-l-2 border-primary pl-3">
+                  <p className="font-medium text-sm">{item.title}</p>
+                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{item.body}</p>
+                </div>
+              ))}
+            </DashboardWidgetState>
           </CardContent>
         </Card>
       )}
@@ -544,7 +561,7 @@ export default async function HomePage() {
           </CardHeader>
           <CardContent>
             <DashboardWidgetState
-              failed={timeOffFailed}
+              failed={timeOffFailed || timeOffRequestsFailed}
               empty={timeOffDataWithAvailable.length === 0}
               emptyMessage="No time off policies assigned"
             >
@@ -584,8 +601,8 @@ export default async function HomePage() {
           </CardHeader>
           <CardContent>
             <DashboardWidgetState
-              failed={myTasksFailed && !todoHasItems}
-              empty={!todoHasItems}
+              failed={todoState.failed}
+              empty={todoState.empty}
               emptyMessage="All caught up! 🎉"
             >
               <div className="space-y-2">
@@ -627,7 +644,7 @@ export default async function HomePage() {
                     </Link>
                   </div>
                 )}
-                {myTasksFailed && (
+                {todoState.showPartialFailure && (
                   <p className="text-sm text-muted-foreground">
                     Couldn&apos;t load this section right now.
                   </p>

@@ -1,6 +1,9 @@
 import { readFileSync } from "fs";
 import { join } from "path";
-import { loadDashboardWidget } from "@/lib/dashboard-widget";
+import {
+  loadDashboardWidget,
+  todoWidgetPresentation,
+} from "@/lib/dashboard-widget";
 import { scanDrizzleDirectory } from "@/lib/deploy-migrations";
 
 describe("loadDashboardWidget", () => {
@@ -25,7 +28,8 @@ describe("loadDashboardWidget", () => {
     expect(log).toHaveBeenCalledTimes(1);
     const [message, logged] = log.mock.calls[0];
     expect(message).toContain("pending-tasks");
-    expect(logged).toBe(error);
+    expect(String(logged)).toContain("track");
+    expect(String(logged)).not.toMatch(/postgresql:\/\//i);
   });
 
   test("does not swallow successful empty results as failures", async () => {
@@ -33,6 +37,57 @@ describe("loadDashboardWidget", () => {
     const result = await loadDashboardWidget("pending-tasks", async () => [], [], log);
     expect(result).toEqual({ data: [], failed: false });
     expect(log).not.toHaveBeenCalled();
+  });
+
+  test("redacts connection strings from widget error logs", async () => {
+    const log = jest.fn();
+    await loadDashboardWidget(
+      "pending-tasks",
+      async () => {
+        throw new Error("connect postgresql://user:secret@host/db failed");
+      },
+      [],
+      log
+    );
+    expect(String(log.mock.calls[0][1])).toBe("connect postgresql://*** failed");
+  });
+});
+
+describe("todoWidgetPresentation", () => {
+  test("does not say all caught up when a contributing query failed", () => {
+    expect(
+      todoWidgetPresentation({
+        hasItems: false,
+        tasksFailed: false,
+        approvalsFailed: true,
+        timesheetsFailed: false,
+        signaturesFailed: false,
+      })
+    ).toEqual({ failed: true, empty: false, showPartialFailure: false });
+  });
+
+  test("keeps loaded items and flags a partial failure", () => {
+    expect(
+      todoWidgetPresentation({
+        hasItems: true,
+        tasksFailed: false,
+        approvalsFailed: false,
+        timesheetsFailed: false,
+        signaturesFailed: true,
+      })
+    ).toEqual({ failed: false, empty: false, showPartialFailure: true });
+  });
+
+  test("shows the empty copy only when every query succeeded with no items", () => {
+    expect(
+      todoWidgetPresentation({
+        hasItems: false,
+        tasksFailed: false,
+        approvalsFailed: false,
+        timesheetsFailed: false,
+        signaturesFailed: false,
+      })
+    ).toEqual({ failed: false, empty: true, showPartialFailure: false });
   });
 });
 
@@ -46,6 +101,9 @@ describe("home page widget wiring", () => {
     expect(page).toContain('"onboarding-tasks"');
     expect(page).toContain("loadDashboardWidget");
     expect(page).toContain("DashboardWidgetState");
+    expect(page).toContain("todoWidgetPresentation");
+    expect(page).toContain("approvalsFailed");
+    expect(page).toContain("announcementsFailed");
   });
 });
 

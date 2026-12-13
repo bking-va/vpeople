@@ -176,17 +176,17 @@ BAMBOO_API_KEYS=<your-api-keys-comma-separated>
 SEED_TOKEN=<secure-random-string-for-seed-api>
 ```
 
-### 5. Run Migrations
+### 5. Database migrations
 
-After first deploy, run migrations:
+Production Vercel deploys apply pending Drizzle migrations before the app goes live (`vercel-build` when `VERCEL_ENV=production` and a database URL is present). Preview deploys share the production database, so they never migrate; they list pending migrations as a warning and continue.
+
+Locally, and for one-off repairs, still run:
 
 ```bash
-# Using Vercel CLI
-vercel env pull .env.local
 npm run db:migrate
-
-# Or connect directly to your database and run migrations
 ```
+
+`npm run db:check` exits non-zero and lists pending migration tags when the target database is behind.
 
 ### 6. Seed Data
 

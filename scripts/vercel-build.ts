@@ -31,11 +31,14 @@ async function main() {
   });
 
   if (plan.type === "migrate") {
+    if (!databaseUrl) {
+      throw new Error("DATABASE_URL is required for production builds");
+    }
     console.log(
       "Applying pending Drizzle migrations (VERCEL_ENV=production)..."
     );
     try {
-      await runMigrations(databaseUrl as string);
+      await runMigrations(databaseUrl);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error("❌ Migration failed:", redactSecrets(message));
@@ -50,10 +53,6 @@ async function main() {
         const pending = await listPendingMigrationsForDatabase(databaseUrl);
         const message = formatPendingMigrations(pending);
         if (message) {
-          if (plan.failOnPending) {
-            console.error(message);
-            process.exit(1);
-          }
           console.warn(message);
           console.warn(
             "Preview will continue. Production deploys apply these migrations before going live."

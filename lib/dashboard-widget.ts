@@ -1,7 +1,34 @@
+import { redactSecrets } from "./deploy-migrations";
+
 export type DashboardWidgetResult<T> = {
   data: T;
   failed: boolean;
 };
+
+export type TodoWidgetPresentation = {
+  failed: boolean;
+  empty: boolean;
+  showPartialFailure: boolean;
+};
+
+export function todoWidgetPresentation(input: {
+  hasItems: boolean;
+  tasksFailed: boolean;
+  approvalsFailed: boolean;
+  timesheetsFailed: boolean;
+  signaturesFailed: boolean;
+}): TodoWidgetPresentation {
+  const anyFailed =
+    input.tasksFailed ||
+    input.approvalsFailed ||
+    input.timesheetsFailed ||
+    input.signaturesFailed;
+  return {
+    failed: anyFailed && !input.hasItems,
+    empty: !anyFailed && !input.hasItems,
+    showPartialFailure: anyFailed && input.hasItems,
+  };
+}
 
 export async function loadDashboardWidget<T>(
   name: string,
@@ -12,7 +39,8 @@ export async function loadDashboardWidget<T>(
   try {
     return { data: await load(), failed: false };
   } catch (error) {
-    log(`[dashboard widget:${name}] failed`, error);
+    const message = error instanceof Error ? error.message : String(error);
+    log(`[dashboard widget:${name}] failed`, redactSecrets(message));
     return { data: fallback, failed: true };
   }
 }

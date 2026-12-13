@@ -1,9 +1,13 @@
+import { readFileSync } from "fs";
+import { join } from "path";
 import {
   ALLOW_DESTRUCTIVE_ANNOTATION,
   databaseUrlForMigrate,
   findUnapprovedDestructiveSql,
   formatPendingMigrations,
+  isMissingMigrationsRelation,
   listPendingMigrationTags,
+  PG_CONNECT_TIMEOUT_MS,
   planDeployMigrations,
   redactSecrets,
 } from "@/lib/deploy-migrations";
@@ -33,7 +37,7 @@ describe("planDeployMigrations", () => {
         vercelEnv: "preview",
         databaseUrlPresent: true,
       })
-    ).toEqual({ type: "check", failOnPending: false });
+    ).toEqual({ type: "check" });
   });
 
   test("preview without a database URL still runs the static check", () => {
@@ -42,7 +46,7 @@ describe("planDeployMigrations", () => {
         vercelEnv: "preview",
         databaseUrlPresent: false,
       })
-    ).toEqual({ type: "check", failOnPending: false });
+    ).toEqual({ type: "check" });
   });
 
   test("local and unspecified environments skip deploy-time migrate", () => {
@@ -175,10 +179,55 @@ describe("findUnapprovedDestructiveSql", () => {
   });
 });
 
+describe("isMissingMigrationsRelation", () => {
+  test("treats undefined table/schema as a missing migrations catalog", () => {
+    expect(isMissingMigrationsRelation({ code: "42P01" })).toBe(true);
+    expect(isMissingMigrationsRelation({ code: "3F000" })).toBe(true);
+  });
+
+  test("does not treat other does-not-exist errors as a missing catalog", () => {
+    expect(
+      isMissingMigrationsRelation({
+        code: "3D000",
+        message: 'database "vpeople" does not exist',
+      })
+    ).toBe(false);
+    expect(
+      isMissingMigrationsRelation(new Error('column "track" does not exist'))
+    ).toBe(false);
+  });
+
+  test("uses a finite Postgres connect timeout for preview pending checks", () => {
+    expect(PG_CONNECT_TIMEOUT_MS).toBe(10_000);
+  });
+});
+
 describe("redactSecrets", () => {
   test("does not print connection strings", () => {
     expect(
       redactSecrets("failed postgresql://user:secret@host/db?sslmode=require")
     ).toBe("failed postgresql://***");
+  });
+});
+
+describe("deploy migrator", () => {
+  test("uses node-postgres with a connect timeout, not neon websocket", () => {
+    const source = readFileSync(join(__dirname, "../../lib/migrate.ts"), "utf8");
+    expect(source).toContain('drizzle-orm/node-postgres');
+    expect(source).toContain("connectionTimeoutMillis");
+    expect(source).not.toContain("neon-serverless");
+    expect(source).not.toContain("@neondatabase/serverless");
+  });
+
+  test("production vercel-build migrates; preview only checks", () => {
+    const source = readFileSync(
+      join(__dirname, "../../scripts/vercel-build.ts"),
+      "utf8"
+    );
+    expect(source).toContain("plan.type === \"migrate\"");
+    expect(source).toContain("plan.type === \"check\"");
+    expect(source).toContain("Preview build: not applying migrations");
+    expect(source).not.toContain("failOnPending");
+    expect(source).toContain("if (!databaseUrl)");
   });
 });
