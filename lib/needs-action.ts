@@ -6,6 +6,7 @@ import {
   employeeTasks,
   employees,
   jobOpenings,
+  profileChangeRequests,
 } from "@/lib/db/schema";
 import { canViewTerminationDetails, isPeopleOps } from "@/lib/authz";
 import { offboardingTaskDisplayTitle } from "@/lib/checklist-match";
@@ -13,6 +14,7 @@ import { employeeInScope, scopedEmployeeIds, type EmployeeScopeViewer } from "@/
 import { canCompleteAssignedTask } from "@/lib/task-completion";
 import { getVisiblePendingApprovals } from "@/lib/approvals";
 import { employeeDisplayName } from "@/lib/org-chart";
+import { profileChangeReviewSummary, profileChangeTitle } from "@/lib/self-service";
 import { isOlderThanHours, isOverdueOn, utcToday } from "@/lib/date-windows";
 
 export const STALE_NEW_APPLICANT_HOURS = 48;
@@ -25,7 +27,8 @@ export type NeedsActionKind =
   | "onboarding_overdue"
   | "offboarding_overdue"
   | "stale_applicant"
-  | "leaver_open_task";
+  | "leaver_open_task"
+  | "profile_change";
 
 export type NeedsActionItem = {
   id: string;
@@ -33,10 +36,12 @@ export type NeedsActionItem = {
   title: string;
   subtitle: string;
   href: string;
-  action: "approve" | "open" | "complete";
+  detail?: string;
+  action: "approve" | "open" | "complete" | "review_profile_change";
   requestId?: number;
   stepOrder?: number;
   taskId?: number;
+  profileChangeId?: number;
 };
 
 export async function listNeedsAction(opts: {
@@ -49,6 +54,40 @@ export async function listNeedsAction(opts: {
   const today = utcToday(now);
   const allowed = await scopedEmployeeIds(opts.viewer);
   const items: NeedsActionItem[] = [];
+
+  const pendingProfileChanges = await db
+    .select({
+      id: profileChangeRequests.id,
+      employeeId: profileChangeRequests.employeeId,
+      fieldGroup: profileChangeRequests.fieldGroup,
+      payload: profileChangeRequests.payload,
+      previousValues: profileChangeRequests.previousValues,
+      firstName: employees.firstName,
+      lastName: employees.lastName,
+      preferredName: employees.preferredName,
+    })
+    .from(profileChangeRequests)
+    .innerJoin(employees, eq(profileChangeRequests.employeeId, employees.id))
+    .where(eq(profileChangeRequests.status, "pending"))
+    .limit(80);
+
+  for (const row of pendingProfileChanges) {
+    if (!employeeInScope(row.employeeId, allowed)) continue;
+    items.push({
+      id: `profile-change-${row.id}`,
+      kind: "profile_change",
+      title: profileChangeTitle(row.fieldGroup),
+      subtitle: `${employeeDisplayName(row)} · awaiting review`,
+      detail: profileChangeReviewSummary({
+        group: row.fieldGroup,
+        payload: row.payload,
+        previousValues: row.previousValues,
+      }),
+      href: `/people/${row.employeeId}?tab=personal`,
+      action: "review_profile_change",
+      profileChangeId: row.id,
+    });
+  }
 
   const pendingApprovals = await getVisiblePendingApprovals(opts.viewer.employeeId, true);
   for (const item of pendingApprovals) {

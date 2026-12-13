@@ -10,7 +10,8 @@ export type TimelineKind =
   | "compensation"
   | "document"
   | "task"
-  | "signature";
+  | "signature"
+  | "profile_change";
 
 export type TimelineEvent = {
   id: string;
@@ -24,6 +25,7 @@ const KIND_ORDER: TimelineKind[] = [
   "compensation",
   "status",
   "job",
+  "profile_change",
   "signature",
   "document",
   "task",

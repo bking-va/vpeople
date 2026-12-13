@@ -19,9 +19,11 @@ import type { ProjectableBalance } from "@/lib/time-off-balance-types";
 export function TimeOffRequestForm({
   employeeId: _employeeId,
   balances,
+  embedded = false,
 }: {
   employeeId: number;
   balances: ProjectableBalance[];
+  embedded?: boolean;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -105,7 +107,13 @@ export function TimeOffRequestForm({
         throw new Error(payload.error || "Failed to submit request");
       }
 
-      router.push("/time-off");
+      if (!embedded) {
+        router.push("/time-off");
+      } else {
+        setStartDate("");
+        setEndDate("");
+        setLoading(false);
+      }
       router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to submit request");
@@ -114,8 +122,8 @@ export function TimeOffRequestForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <Card>
+    <form onSubmit={handleSubmit} className="space-y-6 overflow-x-clip">
+      <Card className="overflow-x-clip">
         <CardHeader>
           <CardTitle>Time Off Request Details</CardTitle>
         </CardHeader>
@@ -243,13 +251,15 @@ export function TimeOffRequestForm({
             <Button type="submit" disabled={loading || hasInsufficient || Boolean(projection && !projection.eligible)}>
               {loading ? "Submitting..." : "Submit Request"}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.back()}
-            >
-              Cancel
-            </Button>
+            {embedded ? null : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => router.back()}
+              >
+                Cancel
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

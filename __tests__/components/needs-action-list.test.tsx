@@ -54,4 +54,26 @@ describe("NeedsActionList", () => {
     expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
     expect(screen.getByText("Stale candidate")).toBeInTheDocument();
   });
+
+  test("profile change requests can be approved or rejected in the queue", () => {
+    render(
+      <NeedsActionList
+        items={[
+          {
+            id: "profile-1",
+            kind: "profile_change",
+            title: "Profile change · preferred name",
+            subtitle: "Ada Lovelace · awaiting review",
+            detail: "Preferred name: Tess → Tessa",
+            href: "/people/1?tab=personal",
+            action: "review_profile_change",
+            profileChangeId: 12,
+          },
+        ]}
+      />
+    );
+    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+    expect(screen.getByText("Preferred name: Tess → Tessa")).toBeInTheDocument();
+  });
 });

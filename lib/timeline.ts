@@ -7,9 +7,11 @@ import {
   employees,
   employmentStatusHistory,
   jobHistory,
+  profileChangeRequests,
 } from "@/lib/db/schema";
 import { formatEmploymentStatus } from "@/lib/utils/formatters";
 import { redactTerminationDetails } from "@/lib/authz";
+import { profileChangeEvents } from "@/lib/profile-changes";
 import {
   compensationTimelineDetail,
   includeTimelineKind,
@@ -27,6 +29,7 @@ export async function getEmployeeTimeline(opts: {
   canViewDocuments: boolean;
   canViewStatusHistory: boolean;
   canViewTerminationDetails: boolean;
+  canSeeProfileChangePayload?: boolean;
 }): Promise<TimelineEvent[]> {
   const [employee] = await db
     .select({
@@ -153,6 +156,23 @@ export async function getEmployeeTimeline(opts: {
     .where(eq(employeeTasks.employeeId, opts.employeeId));
   events.push(
     ...visibleTimelineTaskEvents(tasks, opts.canViewTerminationDetails)
+  );
+
+  const profileChanges = await db
+    .select({
+      id: profileChangeRequests.id,
+      fieldGroup: profileChangeRequests.fieldGroup,
+      status: profileChangeRequests.status,
+      payload: profileChangeRequests.payload,
+      createdAt: profileChangeRequests.createdAt,
+      reviewedAt: profileChangeRequests.reviewedAt,
+    })
+    .from(profileChangeRequests)
+    .where(eq(profileChangeRequests.employeeId, opts.employeeId));
+  events.push(
+    ...profileChangeEvents(profileChanges, {
+      canSeePayload: opts.canSeeProfileChangePayload === true,
+    })
   );
 
   return mergeTimelineEvents(events);

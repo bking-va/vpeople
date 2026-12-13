@@ -13,7 +13,10 @@ export function NeedsActionList({ items }: { items: NeedsActionItem[] }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const run = useCallback(async (item: NeedsActionItem) => {
+  const run = useCallback(async (
+    item: NeedsActionItem,
+    decision?: "approve" | "reject"
+  ) => {
     if (item.action === "open") return;
     setBusyId(item.id);
     setError(null);
@@ -27,6 +30,17 @@ export function NeedsActionList({ items }: { items: NeedsActionItem[] }) {
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
           throw new Error(data.error || "Approve failed");
+        }
+      }
+      if (item.action === "review_profile_change" && item.profileChangeId != null) {
+        const response = await fetch(`/api/profile-changes/${item.profileChangeId}/review`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: decision === "reject" ? "reject" : "approve" }),
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.error || "Review failed");
         }
       }
       if (item.action === "complete" && item.taskId != null) {
@@ -59,6 +73,11 @@ export function NeedsActionList({ items }: { items: NeedsActionItem[] }) {
               {row.original.title}
             </Link>
             <p className="text-xs text-muted-foreground">{row.original.subtitle}</p>
+            {row.original.detail ? (
+              <p className="mt-1 max-w-md whitespace-pre-wrap break-words text-xs text-muted-foreground">
+                {row.original.detail}
+              </p>
+            ) : null}
           </div>
         ),
       },
@@ -72,6 +91,27 @@ export function NeedsActionList({ items }: { items: NeedsActionItem[] }) {
               <div className="flex justify-end">
                 <Button asChild size="sm" variant="outline">
                   <Link href={item.href}>Open</Link>
+                </Button>
+              </div>
+            );
+          }
+          if (item.action === "review_profile_change") {
+            return (
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  size="sm"
+                  disabled={busyId === item.id}
+                  onClick={() => run(item, "approve")}
+                >
+                  Approve
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busyId === item.id}
+                  onClick={() => run(item, "reject")}
+                >
+                  Reject
                 </Button>
               </div>
             );

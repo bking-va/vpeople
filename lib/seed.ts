@@ -96,6 +96,7 @@ export async function runSeed(options: { reset?: boolean } = {}) {
     await db.execute(sql`TRUNCATE TABLE employee_education CASCADE`);
     await db.execute(sql`TRUNCATE TABLE employee_visas CASCADE`);
     await db.execute(sql`TRUNCATE TABLE employee_notes CASCADE`);
+    await db.execute(sql`TRUNCATE TABLE profile_change_requests CASCADE`);
     await db.execute(sql`TRUNCATE TABLE emergency_contacts CASCADE`);
     await db.execute(sql`TRUNCATE TABLE job_history CASCADE`);
     await db.execute(sql`TRUNCATE TABLE employment_status_history CASCADE`);

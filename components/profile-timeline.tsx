@@ -12,6 +12,7 @@ const KIND_LABEL: Record<TimelineEvent["kind"], string> = {
   document: "Document",
   task: "Task",
   signature: "Signature",
+  profile_change: "Profile",
 };
 
 export function ProfileTimeline({ events }: { events: TimelineEvent[] }) {

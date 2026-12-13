@@ -8,6 +8,7 @@ import {
   compensationHistory,
   employees,
   jobHistory,
+  profileChangeRequests,
 } from "@/lib/db/schema";
 import { getEmployeeTimeline } from "@/lib/timeline";
 
@@ -31,7 +32,12 @@ function session(user: { email: string; employeeId: number; role: string }) {
 
 describe("Profile timeline and inline edit (Postgres)", () => {
   const runId = Date.now();
-  const ids = { employees: [] as number[], jobs: [] as number[], comps: [] as number[] };
+  const ids = {
+    employees: [] as number[],
+    jobs: [] as number[],
+    comps: [] as number[],
+    changes: [] as number[],
+  };
   let admin: { id: number; email: string };
   let subject: { id: number; email: string };
   let outsider: { id: number; email: string };
@@ -128,6 +134,9 @@ describe("Profile timeline and inline edit (Postgres)", () => {
   });
 
   afterAll(async () => {
+    for (const id of ids.changes) {
+      await db.delete(profileChangeRequests).where(eq(profileChangeRequests.id, id));
+    }
     for (const id of ids.comps) await db.delete(compensationHistory).where(eq(compensationHistory.id, id));
     for (const id of ids.jobs) await db.delete(jobHistory).where(eq(jobHistory.id, id));
     await db.delete(auditLogs).where(eq(auditLogs.entityId, String(subject.id)));
@@ -162,7 +171,7 @@ describe("Profile timeline and inline edit (Postgres)", () => {
     expect(JSON.stringify(visible)).not.toMatch(/payRate|sin|ssn/i);
   });
 
-  test("self can inline-edit preferred name through the audit log", async () => {
+  test("self cannot immediately patch preferred name", async () => {
     session({ email: subject.email, employeeId: subject.id, role: "employee" });
     const res = await patchProfile(
       new NextRequest(new URL(`/api/employees/${subject.id}/profile`, "http://localhost:3000"), {
@@ -171,19 +180,101 @@ describe("Profile timeline and inline edit (Postgres)", () => {
       }),
       { params: Promise.resolve({ id: String(subject.id) }) }
     );
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(403);
 
     const [updated] = await db
       .select({ preferredName: employees.preferredName })
       .from(employees)
       .where(eq(employees.id, subject.id));
-    expect(updated.preferredName).toBe("Tessa");
+    expect(updated.preferredName).toBe("Tess");
+  });
+
+  test("self can still inline-edit LinkedIn through the audit log", async () => {
+    session({ email: subject.email, employeeId: subject.id, role: "employee" });
+    const res = await patchProfile(
+      new NextRequest(new URL(`/api/employees/${subject.id}/profile`, "http://localhost:3000"), {
+        method: "PATCH",
+        body: JSON.stringify({ linkedInUrl: "https://linkedin.com/in/tess" }),
+      }),
+      { params: Promise.resolve({ id: String(subject.id) }) }
+    );
+    expect(res.status).toBe(200);
 
     const logs = await db
       .select({ action: auditLogs.action })
       .from(auditLogs)
       .where(eq(auditLogs.entityId, String(subject.id)));
     expect(logs.some((row) => row.action === "employee_updated")).toBe(true);
+  });
+
+  test("managers do not see pending profile-change values on the timeline", async () => {
+    const [pending] = await db
+      .insert(profileChangeRequests)
+      .values({
+        employeeId: subject.id,
+        requestedById: subject.id,
+        fieldGroup: "address",
+        payload: { addressStreet1: "12 Secret Ave", addressCity: "Saskatoon" },
+        status: "pending",
+      })
+      .returning({ id: profileChangeRequests.id });
+    ids.changes.push(pending.id);
+
+    const [approved] = await db
+      .insert(profileChangeRequests)
+      .values({
+        employeeId: subject.id,
+        requestedById: subject.id,
+        fieldGroup: "preferred_name",
+        payload: { preferredName: "Tessa" },
+        status: "approved",
+        reviewedAt: new Date(),
+      })
+      .returning({ id: profileChangeRequests.id });
+    ids.changes.push(approved.id);
+
+    const [rejected] = await db
+      .insert(profileChangeRequests)
+      .values({
+        employeeId: subject.id,
+        requestedById: subject.id,
+        fieldGroup: "phone",
+        payload: { mobilePhone: "555-0199" },
+        status: "rejected",
+        reviewedAt: new Date(),
+      })
+      .returning({ id: profileChangeRequests.id });
+    ids.changes.push(rejected.id);
+
+    const managerView = await getEmployeeTimeline({
+      employeeId: subject.id,
+      canViewCompensation: false,
+      canViewDocuments: false,
+      canViewStatusHistory: false,
+      canViewTerminationDetails: false,
+    });
+    const changeEvents = managerView.filter((event) => event.kind === "profile_change");
+    expect(changeEvents.some((event) => event.title.includes("requested"))).toBe(false);
+    expect(changeEvents.some((event) => event.title.includes("rejected"))).toBe(false);
+    expect(JSON.stringify(changeEvents)).not.toMatch(/Secret Ave|555-0199/);
+    expect(changeEvents.some((event) => event.title === "Profile change approved")).toBe(true);
+    expect(changeEvents.find((event) => event.title === "Profile change approved")?.detail).toBe(
+      "approved · preferred name"
+    );
+
+    const selfView = await getEmployeeTimeline({
+      employeeId: subject.id,
+      canViewCompensation: false,
+      canViewDocuments: false,
+      canViewStatusHistory: false,
+      canViewTerminationDetails: false,
+      canSeeProfileChangePayload: true,
+    });
+    const selfChanges = selfView.filter((event) => event.kind === "profile_change");
+    expect(selfChanges.some((event) => event.title === "Profile change requested")).toBe(true);
+    expect(selfChanges.some((event) => event.title === "Profile change rejected")).toBe(true);
+    expect(JSON.stringify(selfChanges)).toMatch(/Secret Ave/);
+    expect(JSON.stringify(selfChanges)).not.toMatch(/sin|ssn|birthDate/i);
   });
 
   test("an outsider cannot patch another profile", async () => {
