@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,21 +9,20 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import {
+  parsePolicyDate,
+  projectBalance,
+  usageEventsFromPending,
+} from "@/lib/time-off-policy-math";
+import type { ProjectableBalance } from "@/lib/time-off-balance-types";
 
-interface Balance {
-  id: number;
-  balance: string | null;
-  policyId: number | null;
-  policyName: string | null;
-  policyType: string | null;
-}
-
-interface TimeOffRequestFormProps {
+export function TimeOffRequestForm({
+  employeeId: _employeeId,
+  balances,
+}: {
   employeeId: number;
-  balances: Balance[];
-}
-
-export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormProps) {
+  balances: ProjectableBalance[];
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,26 +31,47 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
   const [endDate, setEndDate] = useState("");
 
   const selectedBalance = balances.find(
-    (b) => b.policyId?.toString() === selectedPolicyId
+    (balance) => balance.policyId.toString() === selectedPolicyId
   );
 
-  const calculateDays = () => {
+  const requestedDays = useMemo(() => {
     if (!startDate || !endDate) return 0;
     const start = new Date(startDate);
     const end = new Date(endDate);
     const diffTime = Math.abs(end.getTime() - start.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-    return diffDays;
-  };
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+  }, [startDate, endDate]);
 
-  const requestedDays = calculateDays();
-  const availableBalance = selectedBalance ? parseFloat(selectedBalance.balance || "0") : 0;
+  const projection = useMemo(() => {
+    if (!selectedBalance || !startDate) return null;
+    const asOf = new Date();
+    const until = parsePolicyDate(startDate);
+    if (!until) return null;
+    return projectBalance({
+      currentBalance: selectedBalance.currentBalance,
+      asOf,
+      until,
+      accrualRate: selectedBalance.accrualRate,
+      accrualPeriod: selectedBalance.accrualPeriod,
+      maxCarryover: selectedBalance.maxCarryover,
+      maxBalance: selectedBalance.maxBalance,
+      waitingPeriodDays: selectedBalance.waitingPeriodDays,
+      hireDate: selectedBalance.hireDate,
+      usageEvents: usageEventsFromPending(
+        selectedBalance.pendingRequests,
+        asOf,
+        until
+      ),
+    });
+  }, [selectedBalance, startDate]);
+
+  const availableBalance = projection?.projected ?? selectedBalance?.currentBalance ?? 0;
   const balanceAfter = availableBalance - requestedDays;
-  const hasInsufficient = balanceAfter < 0;
+  const hasInsufficient = Boolean(selectedPolicyId && startDate && endDate && balanceAfter < 0);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    
+
     if (!selectedPolicyId || !startDate || !endDate) {
       setError("Please fill in all required fields");
       return;
@@ -72,7 +92,7 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          policyId: parseInt(selectedPolicyId),
+          policyId: parseInt(selectedPolicyId, 10),
           startDate,
           endDate,
           reason: formData.get("reason"),
@@ -81,14 +101,14 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Failed to submit request");
+        const payload = await response.json();
+        throw new Error(payload.error || "Failed to submit request");
       }
 
       router.push("/time-off");
       router.refresh();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to submit request");
       setLoading(false);
     }
   };
@@ -100,7 +120,7 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
           <CardTitle>Time Off Request Details</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
+          <div className="space-y-2 min-w-0">
             <Label htmlFor="policyId">Time Off Type *</Label>
             <Select
               name="policyId"
@@ -115,9 +135,9 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
                 {balances.map((balance) => (
                   <SelectItem
                     key={balance.policyId}
-                    value={balance.policyId!.toString()}
+                    value={balance.policyId.toString()}
                   >
-                    {balance.policyName} - {balance.balance || "0"} days available
+                    {balance.policyName} - {balance.currentBalance.toFixed(1)} days available
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -125,7 +145,7 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               <Label htmlFor="startDate">Start Date *</Label>
               <Input
                 id="startDate"
@@ -136,7 +156,7 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
               />
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               <Label htmlFor="endDate">End Date *</Label>
               <Input
                 id="endDate"
@@ -151,18 +171,29 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
 
           {selectedPolicyId && startDate && endDate && (
             <div className="p-4 border rounded-lg space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>Days Requested:</span>
-                <span className="font-medium">{requestedDays}</span>
+              <div className="flex justify-between text-sm gap-2">
+                <span>Days requested</span>
+                <span className="font-medium tabular-nums">{requestedDays}</span>
               </div>
-              <div className="flex justify-between text-sm">
-                <span>Available Balance:</span>
-                <span className="font-medium">{availableBalance}</span>
+              <div className="flex justify-between text-sm gap-2">
+                <span>Current balance</span>
+                <span className="font-medium tabular-nums">
+                  {selectedBalance?.currentBalance.toFixed(1)}
+                </span>
               </div>
-              <div className="flex justify-between text-sm font-medium">
-                <span>Balance After Request:</span>
-                <span className={hasInsufficient ? "text-red-600" : "text-green-600"}>
-                  {balanceAfter}
+              <div className="flex justify-between text-sm gap-2">
+                <span>Projected on start date</span>
+                <span className="font-medium tabular-nums">
+                  {availableBalance.toFixed(1)}
+                  {projection && projection.accrued > 0
+                    ? ` (+${projection.accrued.toFixed(1)} accrued)`
+                    : ""}
+                </span>
+              </div>
+              <div className="flex justify-between text-sm font-medium gap-2">
+                <span>After this request</span>
+                <span className={hasInsufficient ? "text-destructive" : "text-emerald-700"}>
+                  {balanceAfter.toFixed(1)}
                   {hasInsufficient && (
                     <Badge variant="destructive" className="ml-2">
                       Insufficient
@@ -170,10 +201,13 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
                   )}
                 </span>
               </div>
+              {projection && !projection.eligible ? (
+                <p className="text-sm text-destructive">This policy is still in its waiting period.</p>
+              ) : null}
             </div>
           )}
 
-          <div className="space-y-2">
+          <div className="space-y-2 min-w-0">
             <Label htmlFor="reason">Reason</Label>
             <Select name="reason">
               <SelectTrigger>
@@ -205,8 +239,8 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
             </div>
           )}
 
-          <div className="flex gap-3">
-            <Button type="submit" disabled={loading || hasInsufficient}>
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" disabled={loading || hasInsufficient || Boolean(projection && !projection.eligible)}>
               {loading ? "Submitting..." : "Submit Request"}
             </Button>
             <Button

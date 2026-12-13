@@ -69,8 +69,8 @@ export default async function SettingsPage() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                Configure time-off policies including accrual rates, carryover limits, and approval requirements.
-                Manage vacation, sick leave, and other leave types.
+                Regional policies, employee groups, holiday calendars, and location assignment.
+                Accrual rates stay empty until People Ops fills them in.
               </p>
               <Button variant="outline" className="mt-4 w-full">
                 Manage Policies →

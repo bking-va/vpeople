@@ -10,6 +10,7 @@ interface Policy {
   name: string;
   policyType: string;
   country: string | null;
+  waitingPeriodDays?: number | null;
   accrualRate: string | null;
   accrualPeriod: string | null;
   maxCarryover: string | null;
@@ -56,11 +57,11 @@ export function TimeOffPolicyList({ policies }: { policies: Policy[] }) {
       {policies.map((policy) => (
         <div
           key={policy.id}
-          className="flex items-center justify-between border rounded-lg p-3"
+          className="flex flex-col gap-3 border rounded-lg p-3 sm:flex-row sm:items-center sm:justify-between"
         >
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-medium">{policy.name}</span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium break-words">{policy.name}</span>
               <Badge variant="outline">{policy.policyType}</Badge>
               <Badge variant={policy.requiresApproval ? "default" : "secondary"}>
                 {policy.requiresApproval ? "Approval required" : "No approval"}
@@ -70,6 +71,9 @@ export function TimeOffPolicyList({ policies }: { policies: Policy[] }) {
               {policy.country || "All countries"}
               {policy.accrualRate && policy.accrualPeriod
                 ? ` · ${policy.accrualRate} / ${policy.accrualPeriod}`
+                : " · accrual not set"}
+              {policy.waitingPeriodDays
+                ? ` · ${policy.waitingPeriodDays}-day wait`
                 : ""}
               {policy.maxBalance ? ` · max ${parseFloat(policy.maxBalance).toFixed(1)} days` : ""}
             </p>

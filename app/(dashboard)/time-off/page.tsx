@@ -12,6 +12,8 @@ import { TimeOffActions } from "@/components/time-off-actions";
 import { CalendarFeeds } from "@/components/calendar-feeds";
 import { getSessionUserPermissions } from "@/lib/permissions";
 import { isFullAdmin } from "@/lib/authz";
+import { TimeOffBalanceProjector } from "@/components/time-off-balance-projector";
+import { loadProjectableBalances } from "@/lib/time-off-projection";
 
 export default async function TimeOffPage() {
   const session = await auth();
@@ -78,6 +80,7 @@ export default async function TimeOffPage() {
   const permissions = await getSessionUserPermissions(session);
   const canViewAllBalances =
     Boolean(permissions?.canManageUsers) || isFullAdmin(employee.accessLevel);
+  const myBalances = await loadProjectableBalances(employeeId);
 
   return (
     <div className="space-y-6">
@@ -91,7 +94,7 @@ export default async function TimeOffPage() {
             variant: "default",
             primary: true,
           },
-          { label: "Who's Out", href: "/time-off/calendar" },
+          { label: isManager ? "Team calendar" : "Who's Out", href: "/time-off/calendar" },
           { label: "Holidays", href: "/time-off/holidays" },
           ...((isManager || isAdmin)
             ? [{ label: "View All Approvals", href: "/time-off/approvals" }]
@@ -105,6 +108,15 @@ export default async function TimeOffPage() {
           },
         ]}
       />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>My balances</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <TimeOffBalanceProjector balances={myBalances} />
+        </CardContent>
+      </Card>
 
       {pendingApprovals.length > 0 && (
         <Card>

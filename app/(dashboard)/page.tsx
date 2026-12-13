@@ -36,6 +36,8 @@ import {
   todoWidgetPresentation,
 } from "@/lib/dashboard-widget";
 import { getWhosOut } from "@/lib/whos-out";
+import { scopeWhosOutRows } from "@/lib/time-off-assignment";
+import { scopedEmployeeIds } from "@/lib/employee-scope";
 import { isOutOnDate } from "@/lib/date-overlap";
 import { getTurnoverReport } from "@/lib/reports/turnover";
 import { getPeopleWithoutRaise } from "@/lib/reports/standard";
@@ -457,7 +459,14 @@ export default async function HomePage() {
   const weekEndKey = weekEnd.toISOString().split("T")[0];
   const { data: whosOut, failed: whosOutFailed } = await loadDashboardWidget(
     "whos-out",
-    () => getWhosOut(todayKey, weekEndKey),
+    async () => {
+      const allowed = await scopedEmployeeIds({
+        employeeId: currentEmployee.id,
+        accessLevel: currentEmployee.accessLevel,
+        canManageUsers: permissions.canManageUsers,
+      });
+      return scopeWhosOutRows(await getWhosOut(todayKey, weekEndKey), allowed);
+    },
     []
   );
   const outToday = whosOut.filter(

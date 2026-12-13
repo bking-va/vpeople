@@ -11,7 +11,9 @@ import {
   jobHistory,
   timeOffBalances,
   employmentStatusHistory,
+  timeOffPolicies,
 } from "@/lib/db/schema";
+import { timeOffWaitingPeriodError } from "@/lib/time-off-policy-math";
 import { eq, and, or, sql, inArray, isNull } from "drizzle-orm";
 import { createAuditLog } from "@/lib/audit";
 import { isApproverBlockedFromActing } from "@/lib/approval-errors";
@@ -356,6 +358,25 @@ export async function approveStep(
 
         if (!timeOffRequest) {
           throw new Error("Time off request not found");
+        }
+
+        const [subject] = await tx
+          .select({ hireDate: employees.hireDate })
+          .from(employees)
+          .where(eq(employees.id, timeOffRequest.employeeId))
+          .limit(1);
+        const [policy] = await tx
+          .select({ waitingPeriodDays: timeOffPolicies.waitingPeriodDays })
+          .from(timeOffPolicies)
+          .where(eq(timeOffPolicies.id, timeOffRequest.policyId))
+          .limit(1);
+        const waitingError = timeOffWaitingPeriodError({
+          hireDate: subject?.hireDate,
+          waitingPeriodDays: policy?.waitingPeriodDays,
+          startDate: String(timeOffRequest.startDate),
+        });
+        if (waitingError) {
+          throw new Error(waitingError);
         }
 
         const daysRequested = parseFloat(timeOffRequest.daysRequested);

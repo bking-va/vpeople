@@ -78,6 +78,8 @@ import { Button } from "@/components/ui/button";
 import { getEmployeeTimeline } from "@/lib/timeline";
 import { ProfileTimeline } from "@/components/profile-timeline";
 import { InlineProfileField } from "@/components/inline-profile-field";
+import { TimeOffBalanceProjector } from "@/components/time-off-balance-projector";
+import { loadProjectableBalances } from "@/lib/time-off-projection";
 
 export default async function EmployeeProfilePage({
   params,
@@ -355,6 +357,8 @@ export default async function EmployeeProfilePage({
           .where(inArray(timeOffBalanceAdjustments.balanceId, balanceIds))
           .orderBy(desc(timeOffBalanceAdjustments.createdAt))
       : [];
+
+  const projectableBalances = await loadProjectableBalances(employeeId);
 
   const requests = await db
     .select()
@@ -1124,23 +1128,7 @@ export default async function EmployeeProfilePage({
         )}
 
         <TabsContent value="time-off" className="space-y-4">
-          <div className="grid md:grid-cols-3 gap-4">
-            {timeOffData.map((item) => (
-              <Card key={item.balance.id}>
-                <CardHeader>
-                  <CardTitle className="text-base">{item.policy?.name}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold">
-                    {parseFloat(item.balance.balance).toFixed(1)} days
-                  </div>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    {item.policy?.policyType}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <TimeOffBalanceProjector balances={projectableBalances} />
 
           {balanceAdjustments.length > 0 && (
             <Card>
