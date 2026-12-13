@@ -1,5 +1,5 @@
 {
-  "id": "206cccaa-46f9-4065-b572-38088f47066a",
+  "id": "c3ae3d9e-78e0-4c0e-b5c8-ac8d88b2fcb4",
   "prevId": "fa1b862c-d6be-4a41-98ca-0184ba2ae609",
   "version": "7",
   "dialect": "postgresql",
@@ -3035,6 +3035,59 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.employee_groups": {
+      "name": "employee_groups",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "employee_groups_name_unique": {
+          "name": "employee_groups_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.employee_notes": {
       "name": "employee_notes",
       "schema": "",
@@ -3498,12 +3551,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "pronouns": {
-          "name": "pronouns",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "email": {
           "name": "email",
           "type": "text",
@@ -3697,6 +3744,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "employee_group_id": {
+          "name": "employee_group_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "manager_id": {
           "name": "manager_id",
           "type": "integer",
@@ -3877,6 +3930,19 @@
           "tableTo": "locations",
           "columnsFrom": [
             "location_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "employees_employee_group_id_employee_groups_id_fk": {
+          "name": "employees_employee_group_id_employee_groups_id_fk",
+          "tableFrom": "employees",
+          "tableTo": "employee_groups",
+          "columnsFrom": [
+            "employee_group_id"
           ],
           "columnsTo": [
             "id"
@@ -4451,6 +4517,57 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.holiday_calendars": {
+      "name": "holiday_calendars",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "country": {
+          "name": "country",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.holidays": {
       "name": "holidays",
       "schema": "",
@@ -4485,6 +4602,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "calendar_id": {
+          "name": "calendar_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "is_recurring": {
           "name": "is_recurring",
           "type": "boolean",
@@ -4515,6 +4638,19 @@
           "tableTo": "locations",
           "columnsFrom": [
             "location_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "holidays_calendar_id_holiday_calendars_id_fk": {
+          "name": "holidays_calendar_id_holiday_calendars_id_fk",
+          "tableFrom": "holidays",
+          "tableTo": "holiday_calendars",
+          "columnsFrom": [
+            "calendar_id"
           ],
           "columnsTo": [
             "id"
@@ -5509,135 +5645,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.profile_change_requests": {
-      "name": "profile_change_requests",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "employee_id": {
-          "name": "employee_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "requested_by_id": {
-          "name": "requested_by_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reviewed_by_id": {
-          "name": "reviewed_by_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "field_group": {
-          "name": "field_group",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "payload": {
-          "name": "payload",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "previous_values": {
-          "name": "previous_values",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "profile_change_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "review_notes": {
-          "name": "review_notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reviewed_at": {
-          "name": "reviewed_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "profile_change_requests_employee_id_employees_id_fk": {
-          "name": "profile_change_requests_employee_id_employees_id_fk",
-          "tableFrom": "profile_change_requests",
-          "tableTo": "employees",
-          "columnsFrom": [
-            "employee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "profile_change_requests_requested_by_id_employees_id_fk": {
-          "name": "profile_change_requests_requested_by_id_employees_id_fk",
-          "tableFrom": "profile_change_requests",
-          "tableTo": "employees",
-          "columnsFrom": [
-            "requested_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "profile_change_requests_reviewed_by_id_employees_id_fk": {
-          "name": "profile_change_requests_reviewed_by_id_employees_id_fk",
-          "tableFrom": "profile_change_requests",
-          "tableTo": "employees",
-          "columnsFrom": [
-            "reviewed_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -6930,6 +6937,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "employee_group_id": {
+          "name": "employee_group_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "waiting_period_days": {
+          "name": "waiting_period_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "holiday_calendar_id": {
+          "name": "holiday_calendar_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "accrual_rate": {
           "name": "accrual_rate",
           "type": "numeric(10, 4)",
@@ -6983,7 +7008,34 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "time_off_policies_employee_group_id_employee_groups_id_fk": {
+          "name": "time_off_policies_employee_group_id_employee_groups_id_fk",
+          "tableFrom": "time_off_policies",
+          "tableTo": "employee_groups",
+          "columnsFrom": [
+            "employee_group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "time_off_policies_holiday_calendar_id_holiday_calendars_id_fk": {
+          "name": "time_off_policies_holiday_calendar_id_holiday_calendars_id_fk",
+          "tableFrom": "time_off_policies",
+          "tableTo": "holiday_calendars",
+          "columnsFrom": [
+            "holiday_calendar_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "time_off_policies_bamboo_id_unique": {
@@ -6994,6 +7046,119 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.time_off_policy_assignments": {
+      "name": "time_off_policy_assignments",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "policy_id": {
+          "name": "policy_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "location_id": {
+          "name": "location_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "employee_group_id": {
+          "name": "employee_group_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "time_off_policy_assignments_unique": {
+          "name": "time_off_policy_assignments_unique",
+          "columns": [
+            {
+              "expression": "policy_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "location_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "time_off_policy_assignments_policy_id_time_off_policies_id_fk": {
+          "name": "time_off_policy_assignments_policy_id_time_off_policies_id_fk",
+          "tableFrom": "time_off_policy_assignments",
+          "tableTo": "time_off_policies",
+          "columnsFrom": [
+            "policy_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "time_off_policy_assignments_location_id_locations_id_fk": {
+          "name": "time_off_policy_assignments_location_id_locations_id_fk",
+          "tableFrom": "time_off_policy_assignments",
+          "tableTo": "locations",
+          "columnsFrom": [
+            "location_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "time_off_policy_assignments_employee_group_id_employee_groups_id_fk": {
+          "name": "time_off_policy_assignments_employee_group_id_employee_groups_id_fk",
+          "tableFrom": "time_off_policy_assignments",
+          "tableTo": "employee_groups",
+          "columnsFrom": [
+            "employee_group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -7799,15 +7964,6 @@
         "voluntary",
         "involuntary",
         "other"
-      ]
-    },
-    "public.profile_change_status": {
-      "name": "profile_change_status",
-      "schema": "public",
-      "values": [
-        "pending",
-        "approved",
-        "rejected"
       ]
     },
     "public.schedule_type": {

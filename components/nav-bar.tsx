@@ -43,7 +43,7 @@ const PEOPLE_LINKS = [
 
 const TIME_LINKS = [
   { href: "/time-off", label: "Time off" },
-  { href: "/time-off/calendar", label: "Who's out" },
+  { href: "/time-off/calendar", label: "Team calendar" },
   { href: "/time-tracking", label: "Time tracking" },
 ];
 

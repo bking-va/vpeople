@@ -12,6 +12,7 @@ import {
   accrualAmount,
   legacyBiweeklyPeriodKeys,
 } from "@/lib/time-off-accrual-period";
+import { isWaitingPeriodComplete } from "@/lib/time-off-policy-math";
 
 export { accrualPeriodKey, accrualAmount } from "@/lib/time-off-accrual-period";
 
@@ -31,6 +32,8 @@ export async function runTimeOffAccruals(asOf: Date = new Date()) {
       accrualRate: timeOffPolicies.accrualRate,
       accrualPeriod: timeOffPolicies.accrualPeriod,
       maxBalance: timeOffPolicies.maxBalance,
+      waitingPeriodDays: timeOffPolicies.waitingPeriodDays,
+      hireDate: employees.hireDate,
     })
     .from(timeOffBalances)
     .innerJoin(timeOffPolicies, eq(timeOffBalances.policyId, timeOffPolicies.id))
@@ -38,6 +41,16 @@ export async function runTimeOffAccruals(asOf: Date = new Date()) {
     .where(sql`${employees.employmentStatus} <> 'terminated'`);
 
   for (const row of rows) {
+    if (
+      !isWaitingPeriodComplete({
+        hireDate: row.hireDate,
+        waitingPeriodDays: row.waitingPeriodDays,
+        asOf,
+      })
+    ) {
+      continue;
+    }
+
     const periodKey = accrualPeriodKey(row.accrualPeriod, asOf);
     if (!periodKey) continue;
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { employees, timeOffRequests, timeOffBalances } from "@/lib/db/schema";
+import { employees, timeOffRequests, timeOffBalances, timeOffPolicies } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { authenticateApiKey } from "@/lib/api-auth";
 import {
@@ -8,7 +8,8 @@ import {
   requestDaysExcludingHolidays,
   TimeOffSpanError,
 } from "@/lib/calendar-days";
-import { loadCompanyHolidays } from "@/lib/holidays";
+import { loadHolidaysForCalendar } from "@/lib/holidays";
+import { timeOffWaitingPeriodError } from "@/lib/time-off-policy-math";
 import { isFullAdmin, isManagerAccessLevel, isViewingAccessLevel } from "@/lib/authz";
 import { attachConfiguredTimeOffApproval } from "@/lib/time-off-workflow";
 
@@ -51,14 +52,44 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const [target] = await db
+      .select({
+        id: employees.id,
+        hireDate: employees.hireDate,
+      })
+      .from(employees)
+      .where(eq(employees.id, targetEmployeeId))
+      .limit(1);
+    if (!target) {
+      return NextResponse.json({ error: "Employee not found" }, { status: 404 });
+    }
+
+    const [policy] = await db
+      .select({
+        waitingPeriodDays: timeOffPolicies.waitingPeriodDays,
+        holidayCalendarId: timeOffPolicies.holidayCalendarId,
+      })
+      .from(timeOffPolicies)
+      .where(eq(timeOffPolicies.id, data.policyId))
+      .limit(1);
+
+    const waitingError = timeOffWaitingPeriodError({
+      hireDate: target.hireDate,
+      waitingPeriodDays: policy?.waitingPeriodDays,
+      startDate: String(data.start),
+    });
+    if (waitingError) {
+      return NextResponse.json({ error: waitingError }, { status: 400 });
+    }
+
     let days: number;
     try {
       assertTimeOffSpan(String(data.start), String(data.end));
-      const companyHolidays = await loadCompanyHolidays();
+      const holidays = await loadHolidaysForCalendar(policy?.holidayCalendarId);
       days = requestDaysExcludingHolidays(
         String(data.start),
         String(data.end),
-        companyHolidays
+        holidays
       );
     } catch (error) {
       if (error instanceof TimeOffSpanError) {

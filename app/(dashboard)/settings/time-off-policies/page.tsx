@@ -1,13 +1,18 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { timeOffPolicies, employees } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import {
+  timeOffPolicies,
+  employeeGroups,
+  holidayCalendars,
+} from "@/lib/db/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { PlusCircle } from "lucide-react";
 import { TimeOffPolicyList } from "@/components/time-off-policy-list";
+import { RegionalTimeOffAdmin } from "@/components/regional-time-off-admin";
+import { loadTimeOffAdminAccess } from "@/lib/time-off-page-access";
 
 export default async function TimeOffPoliciesPage() {
   const session = await auth();
@@ -16,33 +21,25 @@ export default async function TimeOffPoliciesPage() {
     redirect("/");
   }
 
-  const employeeId = session.user.employeeId;
-  if (!employeeId) {
+  const access = await loadTimeOffAdminAccess(session.user.employeeId);
+  if (!access.allowed) {
     redirect("/settings");
   }
 
-  const [currentEmployee] = await db
-    .select()
-    .from(employees)
-    .where(eq(employees.id, employeeId))
-    .limit(1);
-
-  if (!currentEmployee || currentEmployee.accessLevel !== "full_admin") {
-    redirect("/settings");
-  }
-
-  const policies = await db
-    .select()
-    .from(timeOffPolicies)
-    .orderBy(timeOffPolicies.name);
+  const [policies, groups, calendars] = await Promise.all([
+    db.select().from(timeOffPolicies).orderBy(timeOffPolicies.name),
+    db.select().from(employeeGroups).orderBy(employeeGroups.name),
+    db.select().from(holidayCalendars).orderBy(holidayCalendars.name),
+  ]);
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Time Off Policies</h1>
           <p className="text-muted-foreground">
-            Manage vacation, sick leave, and other time-off policies
+            Regional policies, groups, and holiday calendars. Accrual numbers stay empty until
+            People Ops fills them in.
           </p>
         </div>
         <Link href="/settings/time-off-policies/new">
@@ -52,6 +49,8 @@ export default async function TimeOffPoliciesPage() {
           </Button>
         </Link>
       </div>
+
+      <RegionalTimeOffAdmin groups={groups} calendars={calendars} />
 
       <Card>
         <CardHeader>

@@ -258,6 +258,9 @@ export const employees = pgTable("employees", {
   departmentId: integer("department_id").references(() => departments.id),
   divisionId: integer("division_id").references(() => divisions.id),
   locationId: integer("location_id").references(() => locations.id),
+  employeeGroupId: integer("employee_group_id").references(
+    () => employeeGroups.id
+  ),
   managerId: integer("manager_id"),
   pendingSupervisorBambooId: text("pending_supervisor_bamboo_id"),
   hireDate: date("hire_date"),
@@ -436,12 +439,36 @@ export const equityGrants = pgTable("equity_grants", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const employeeGroups = pgTable("employee_groups", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const holidayCalendars = pgTable("holiday_calendars", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  country: text("country").notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const timeOffPolicies = pgTable("time_off_policies", {
   id: serial("id").primaryKey(),
   bambooId: text("bamboo_id").unique(),
   name: text("name").notNull(),
   policyType: text("policy_type").notNull(),
   country: text("country"),
+  employeeGroupId: integer("employee_group_id").references(
+    () => employeeGroups.id
+  ),
+  waitingPeriodDays: integer("waiting_period_days"),
+  holidayCalendarId: integer("holiday_calendar_id").references(
+    () => holidayCalendars.id
+  ),
   accrualRate: decimal("accrual_rate", { precision: 10, scale: 4 }),
   accrualPeriod: text("accrual_period"),
   maxCarryover: decimal("max_carryover", { precision: 10, scale: 2 }),
@@ -451,6 +478,31 @@ export const timeOffPolicies = pgTable("time_off_policies", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const timeOffPolicyAssignments = pgTable(
+  "time_off_policy_assignments",
+  {
+    id: serial("id").primaryKey(),
+    policyId: integer("policy_id")
+      .notNull()
+      .references(() => timeOffPolicies.id, { onDelete: "cascade" }),
+    locationId: integer("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    employeeGroupId: integer("employee_group_id").references(
+      () => employeeGroups.id,
+      { onDelete: "set null" }
+    ),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    uniquePolicyLocation: uniqueIndex("time_off_policy_assignments_unique").on(
+      table.policyId,
+      table.locationId
+    ),
+  })
+);
 
 export const timeOffBalances = pgTable("time_off_balances", {
   id: serial("id").primaryKey(),
@@ -1152,6 +1204,7 @@ export const holidays = pgTable("holidays", {
   date: date("date").notNull(),
   country: text("country").notNull(), // CA, US, IN
   locationId: integer("location_id").references(() => locations.id),
+  calendarId: integer("calendar_id").references(() => holidayCalendars.id),
   isRecurring: boolean("is_recurring").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

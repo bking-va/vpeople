@@ -88,6 +88,8 @@ import {
   isProfileChangeGroup,
   type ProfileChangeGroup,
 } from "@/lib/self-service";
+import { TimeOffBalanceProjector } from "@/components/time-off-balance-projector";
+import { loadProjectableBalances } from "@/lib/time-off-projection";
 
 export default async function EmployeeProfilePage({
   params,
@@ -376,6 +378,8 @@ export default async function EmployeeProfilePage({
           .where(inArray(timeOffBalanceAdjustments.balanceId, balanceIds))
           .orderBy(desc(timeOffBalanceAdjustments.createdAt))
       : [];
+
+  const projectableBalances = await loadProjectableBalances(employeeId);
 
   const requests = await db
     .select()
@@ -1212,32 +1216,10 @@ export default async function EmployeeProfilePage({
             <TimeOffRequestForm
               embedded
               employeeId={employee.id}
-              balances={timeOffData.map((item) => ({
-                id: item.balance.id,
-                balance: item.balance.balance,
-                policyId: item.balance.policyId,
-                policyName: item.policy?.name ?? null,
-                policyType: item.policy?.policyType ?? null,
-              }))}
+              balances={projectableBalances}
             />
           ) : null}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {timeOffData.map((item) => (
-              <Card key={item.balance.id}>
-                <CardHeader>
-                  <CardTitle className="text-base">{item.policy?.name}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold">
-                    {parseFloat(item.balance.balance).toFixed(1)} days
-                  </div>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    {item.policy?.policyType}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <TimeOffBalanceProjector balances={projectableBalances} />
 
           {balanceAdjustments.length > 0 && (
             <Card>
