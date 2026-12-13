@@ -46,7 +46,7 @@ export function HiringPipelineBoard({
   };
 
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 touch-pan-x">
+    <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4">
       {stages.map((stage) => {
         const column = items.filter((row) => row.pipelineStageId === stage.id);
         return (

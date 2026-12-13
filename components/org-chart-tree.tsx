@@ -61,7 +61,7 @@ export function OrgChartTree({
   };
 
   return (
-    <div className="max-w-full space-y-6 overflow-x-auto overscroll-x-contain touch-pan-x">
+    <div className="max-w-full space-y-6 overflow-x-auto overscroll-x-contain">
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
