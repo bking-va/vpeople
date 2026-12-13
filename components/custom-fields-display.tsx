@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface CustomField {
   id: number;
@@ -110,7 +111,13 @@ export function CustomFieldsDisplay({
   };
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading custom fields...</p>;
+    return (
+      <div className="space-y-2 pt-4" aria-label="Loading custom fields">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-9 w-full" />
+        <Skeleton className="h-9 w-full" />
+      </div>
+    );
   }
 
   if (fields.length === 0) {

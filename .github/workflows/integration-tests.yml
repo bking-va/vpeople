@@ -62,6 +62,9 @@ jobs:
       - name: Run shadcn data-table unit tests
         run: npm test -- --testPathPattern='data-table.test|design-system.test'
 
+      - name: Run shadcn screen migration unit tests
+        run: npm test -- --testPathPattern='command-palette.test|needs-action-list.test'
+
   test:
     runs-on: ubuntu-latest
 

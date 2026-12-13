@@ -26,6 +26,7 @@ import { getSessionUserPermissions } from "@/lib/permissions";
 import { formatEmploymentStatus } from "@/lib/utils/formatters";
 import { FxRatesFootnote, PayAmount } from "@/components/pay-amount";
 import { getLatestFxRates } from "@/lib/fx-rates";
+import { PayGroupTable, TwoColumnTable } from "@/components/report-data-tables";
 
 export default async function StandardReportsPage({
   searchParams,
@@ -63,15 +64,17 @@ export default async function StandardReportsPage({
             <CardTitle>New hires {year}</CardTitle>
             <CardDescription>{data.additions.length}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
-            {data.additions.map((row) => (
-              <div key={row.id} className="text-sm flex justify-between">
-                <Link href={`/people/${row.id}`} className="text-primary hover:underline">
-                  {row.firstName} {row.lastName}
-                </Link>
-                <span className="text-muted-foreground">{row.hireDate}</span>
-              </div>
-            ))}
+          <CardContent>
+            <TwoColumnTable
+              keyHeader="Name"
+              valueHeader="Hire date"
+              rows={data.additions.map((row) => ({
+                id: String(row.id),
+                label: `${row.firstName} ${row.lastName}`,
+                href: `/people/${row.id}`,
+                value: row.hireDate || "—",
+              }))}
+            />
           </CardContent>
         </Card>
         <Card>
@@ -79,15 +82,17 @@ export default async function StandardReportsPage({
             <CardTitle>Terminations {year}</CardTitle>
             <CardDescription>{data.terminations.length}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
-            {data.terminations.map((row) => (
-              <div key={row.id} className="text-sm flex justify-between">
-                <Link href={`/people/${row.id}`} className="text-primary hover:underline">
-                  {row.firstName} {row.lastName}
-                </Link>
-                <span className="text-muted-foreground">{row.terminationDate}</span>
-              </div>
-            ))}
+          <CardContent>
+            <TwoColumnTable
+              keyHeader="Name"
+              valueHeader="Termination date"
+              rows={data.terminations.map((row) => ({
+                id: String(row.id),
+                label: `${row.firstName} ${row.lastName}`,
+                href: `/people/${row.id}`,
+                value: row.terminationDate || "—",
+              }))}
+            />
           </CardContent>
         </Card>
       </div>
@@ -97,15 +102,17 @@ export default async function StandardReportsPage({
     const rows = await getYearsOfService();
     body = (
       <Card>
-        <CardContent className="pt-6 space-y-2">
-          {rows.map((row) => (
-            <div key={row.id} className="text-sm flex justify-between">
-              <Link href={`/people/${row.id}`} className="text-primary hover:underline">
-                {row.firstName} {row.lastName}
-              </Link>
-              <span>{row.yearsOfService} years</span>
-            </div>
-          ))}
+        <CardContent className="pt-6">
+          <TwoColumnTable
+            keyHeader="Name"
+            valueHeader="Tenure"
+            rows={rows.map((row) => ({
+              id: String(row.id),
+              label: `${row.firstName} ${row.lastName}`,
+              href: `/people/${row.id}`,
+              value: `${row.yearsOfService} years`,
+            }))}
+          />
         </CardContent>
       </Card>
     );
@@ -114,15 +121,16 @@ export default async function StandardReportsPage({
     const rows = await getTimeOffBalanceReport();
     body = (
       <Card>
-        <CardContent className="pt-6 space-y-2">
-          {rows.map((row, idx) => (
-            <div key={`${row.employeeId}-${idx}`} className="text-sm flex justify-between">
-              <span>
-                {row.firstName} {row.lastName} · {row.policy}
-              </span>
-              <span className="font-medium">{parseFloat(row.balance).toFixed(1)}</span>
-            </div>
-          ))}
+        <CardContent className="pt-6">
+          <TwoColumnTable
+            keyHeader="Person / policy"
+            valueHeader="Balance"
+            rows={rows.map((row, idx) => ({
+              id: `${row.employeeId}-${idx}`,
+              label: `${row.firstName} ${row.lastName} · ${row.policy}`,
+              value: parseFloat(row.balance).toFixed(1),
+            }))}
+          />
         </CardContent>
       </Card>
     );
@@ -131,17 +139,16 @@ export default async function StandardReportsPage({
     const rows = await getTimeOffUsedReport(year);
     body = (
       <Card>
-        <CardContent className="pt-6 space-y-2">
-          {rows.map((row, idx) => (
-            <div key={`${row.employeeId}-${idx}`} className="text-sm flex justify-between">
-              <span>
-                {row.firstName} {row.lastName} · {row.policy}
-              </span>
-              <span>
-                {row.daysUsed} days ({row.startDate})
-              </span>
-            </div>
-          ))}
+        <CardContent className="pt-6">
+          <TwoColumnTable
+            keyHeader="Person / policy"
+            valueHeader="Used"
+            rows={rows.map((row, idx) => ({
+              id: `${row.employeeId}-${idx}`,
+              label: `${row.firstName} ${row.lastName} · ${row.policy}`,
+              value: `${row.daysUsed} days (${row.startDate})`,
+            }))}
+          />
         </CardContent>
       </Card>
     );
@@ -155,22 +162,26 @@ export default async function StandardReportsPage({
             <p className="text-sm text-muted-foreground">Compensation permission required</p>
           ) : (
             <>
-              {rows.map((row) => (
-                <div key={row.employeeId} className="text-sm flex justify-between">
-                  <Link href={`/people/${row.employeeId}`} className="text-primary hover:underline">
-                    {row.firstName} {row.lastName}
-                  </Link>
-                  <span>
-                    <PayAmount
-                      amount={row.payRate}
-                      currency={row.currency}
-                      visible={canViewPay}
-                      rates={fxRates}
-                    />{" "}
-                    · {row.effectiveDate}
-                  </span>
-                </div>
-              ))}
+              <TwoColumnTable
+                keyHeader="Name"
+                valueHeader="Pay"
+                rows={rows.map((row) => ({
+                  id: String(row.employeeId),
+                  label: `${row.firstName} ${row.lastName}`,
+                  href: `/people/${row.employeeId}`,
+                  valueNode: (
+                    <>
+                      <PayAmount
+                        amount={row.payRate}
+                        currency={row.currency}
+                        visible={canViewPay}
+                        rates={fxRates}
+                      />{" "}
+                      · {row.effectiveDate}
+                    </>
+                  ),
+                }))}
+              />
               <FxRatesFootnote rates={fxRates} />
             </>
           )}
@@ -182,15 +193,16 @@ export default async function StandardReportsPage({
     const rows = await getBirthdaysReport();
     body = (
       <Card>
-        <CardContent className="pt-6 space-y-2">
-          {rows.map((row) => (
-            <div key={row.id} className="text-sm flex justify-between">
-              <span>
-                {row.firstName} {row.lastName}
-              </span>
-              <span className="text-muted-foreground">{row.birthDate || "—"}</span>
-            </div>
-          ))}
+        <CardContent className="pt-6">
+          <TwoColumnTable
+            keyHeader="Name"
+            valueHeader="Birth date"
+            rows={rows.map((row) => ({
+              id: String(row.id),
+              label: `${row.firstName} ${row.lastName}`,
+              value: row.birthDate || "—",
+            }))}
+          />
         </CardContent>
       </Card>
     );
@@ -203,26 +215,32 @@ export default async function StandardReportsPage({
           <CardHeader>
             <CardTitle>Gender</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            {data.byGender.map((row) => (
-              <div key={row.gender} className="flex justify-between text-sm">
-                <span>{row.gender}</span>
-                <span>{row.count}</span>
-              </div>
-            ))}
+          <CardContent>
+            <TwoColumnTable
+              keyHeader="Gender"
+              valueHeader="Count"
+              rows={data.byGender.map((row) => ({
+                id: row.gender,
+                label: row.gender,
+                value: String(row.count),
+              }))}
+            />
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>Age bands</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            {data.byAgeBand.map((row) => (
-              <div key={row.band} className="flex justify-between text-sm">
-                <span>{row.band}</span>
-                <span>{row.count}</span>
-              </div>
-            ))}
+          <CardContent>
+            <TwoColumnTable
+              keyHeader="Band"
+              valueHeader="Count"
+              rows={data.byAgeBand.map((row) => ({
+                id: row.band,
+                label: row.band,
+                value: String(row.count),
+              }))}
+            />
           </CardContent>
         </Card>
       </div>
@@ -232,15 +250,16 @@ export default async function StandardReportsPage({
     const rows = await getJobHistoryReport();
     body = (
       <Card>
-        <CardContent className="pt-6 space-y-2">
-          {rows.map((row, idx) => (
-            <div key={`${row.employeeId}-${idx}`} className="text-sm flex justify-between">
-              <span>
-                {row.firstName} {row.lastName} · {row.jobTitle || "—"}
-              </span>
-              <span className="text-muted-foreground">{row.effectiveDate}</span>
-            </div>
-          ))}
+        <CardContent className="pt-6">
+          <TwoColumnTable
+            keyHeader="Person / title"
+            valueHeader="Effective"
+            rows={rows.map((row, idx) => ({
+              id: `${row.employeeId}-${idx}`,
+              label: `${row.firstName} ${row.lastName} · ${row.jobTitle || "—"}`,
+              value: row.effectiveDate,
+            }))}
+          />
         </CardContent>
       </Card>
     );
@@ -250,36 +269,33 @@ export default async function StandardReportsPage({
     body = (
       <Card>
         <CardContent className="pt-6 space-y-2">
-          {rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Everyone has a raise in the last 12 months</p>
-          ) : (
-            <>
-              {rows.map((row) => (
-                <div key={row.id} className="text-sm flex justify-between">
-                  <Link href={`/people/${row.id}`} className="text-primary hover:underline">
-                    {row.firstName} {row.lastName}
-                  </Link>
-                  <span className="text-muted-foreground">
-                    {row.lastRaiseDate || "no raise on file"}
-                    {canViewPay && row.lastPayRate ? (
-                      <>
-                        {" · "}
-                        <PayAmount
-                          amount={row.lastPayRate}
-                          currency={row.lastCurrency}
-                          visible={canViewPay}
-                          rates={fxRates}
-                        />
-                      </>
-                    ) : (
-                      ""
-                    )}
-                  </span>
-                </div>
-              ))}
-              {canViewPay ? <FxRatesFootnote rates={fxRates} /> : null}
-            </>
-          )}
+          <TwoColumnTable
+            keyHeader="Name"
+            valueHeader="Last raise"
+            emptyMessage="Everyone has a raise in the last 12 months"
+            rows={rows.map((row) => ({
+              id: String(row.id),
+              label: `${row.firstName} ${row.lastName}`,
+              href: `/people/${row.id}`,
+              valueNode: (
+                <>
+                  {row.lastRaiseDate || "no raise on file"}
+                  {canViewPay && row.lastPayRate ? (
+                    <>
+                      {" · "}
+                      <PayAmount
+                        amount={row.lastPayRate}
+                        currency={row.lastCurrency}
+                        visible={canViewPay}
+                        rates={fxRates}
+                      />
+                    </>
+                  ) : null}
+                </>
+              ),
+            }))}
+          />
+          {canViewPay && rows.length > 0 ? <FxRatesFootnote rates={fxRates} /> : null}
         </CardContent>
       </Card>
     );
@@ -291,21 +307,18 @@ export default async function StandardReportsPage({
     });
     body = (
       <Card>
-        <CardContent className="pt-6 space-y-2">
-          {rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No status history recorded yet</p>
-          ) : (
-            rows.map((row) => (
-              <div key={row.id} className="text-sm flex justify-between gap-4">
-                <Link href={`/people/${row.employeeId}`} className="text-primary hover:underline">
-                  {row.firstName} {row.lastName}
-                </Link>
-                <span>
-                  {formatEmploymentStatus(row.employmentStatus)} · {row.effectiveDate}
-                </span>
-              </div>
-            ))
-          )}
+        <CardContent className="pt-6">
+          <TwoColumnTable
+            keyHeader="Name"
+            valueHeader="Status"
+            emptyMessage="No status history recorded yet"
+            rows={rows.map((row) => ({
+              id: String(row.id),
+              label: `${row.firstName} ${row.lastName}`,
+              href: `/people/${row.employeeId}`,
+              value: `${formatEmploymentStatus(row.employmentStatus)} · ${row.effectiveDate}`,
+            }))}
+          />
         </CardContent>
       </Card>
     );
@@ -329,46 +342,7 @@ export default async function StandardReportsPage({
           {!canViewPay ? (
             <p className="text-sm text-muted-foreground">Compensation permission required</p>
           ) : (
-            <>
-              <div className="text-xs text-muted-foreground grid grid-cols-5 gap-2 font-medium">
-                <span>Group</span>
-                <span className="text-right">Count</span>
-                <span className="text-right">Avg</span>
-                <span className="text-right">Min</span>
-                <span className="text-right">Max</span>
-              </div>
-              {rows.map((row) => (
-                <div key={row.group} className="text-sm grid grid-cols-5 gap-2">
-                  <span>{row.group}</span>
-                  <span className="text-right">{row.count}</span>
-                  <span className="text-right">
-                    <PayAmount
-                      amount={row.avgPay}
-                      currency={row.currency}
-                      visible={canViewPay}
-                      rates={fxRates}
-                    />
-                  </span>
-                  <span className="text-right">
-                    <PayAmount
-                      amount={row.minPay}
-                      currency={row.currency}
-                      visible={canViewPay}
-                      rates={fxRates}
-                    />
-                  </span>
-                  <span className="text-right">
-                    <PayAmount
-                      amount={row.maxPay}
-                      currency={row.currency}
-                      visible={canViewPay}
-                      rates={fxRates}
-                    />
-                  </span>
-                </div>
-              ))}
-              <FxRatesFootnote rates={fxRates} />
-            </>
+            <PayGroupTable rows={rows} rates={fxRates} visible={canViewPay} />
           )}
         </CardContent>
       </Card>
@@ -385,22 +359,26 @@ export default async function StandardReportsPage({
             <p className="text-sm text-muted-foreground">Compensation permission required</p>
           ) : (
             <>
-              {rows.map((row) => (
-                <div key={row.id} className="text-sm flex justify-between gap-4">
-                  <Link href={`/people/${row.employeeId}`} className="text-primary hover:underline">
-                    {row.firstName} {row.lastName}
-                  </Link>
-                  <span>
-                    <PayAmount
-                      amount={row.payRate}
-                      currency={row.currency || "CAD"}
-                      visible={canViewPay}
-                      rates={fxRates}
-                    />{" "}
-                    · {row.effectiveDate}
-                  </span>
-                </div>
-              ))}
+              <TwoColumnTable
+                keyHeader="Name"
+                valueHeader="Pay"
+                rows={rows.map((row) => ({
+                  id: String(row.id),
+                  label: `${row.firstName} ${row.lastName}`,
+                  href: `/people/${row.employeeId}`,
+                  valueNode: (
+                    <>
+                      <PayAmount
+                        amount={row.payRate}
+                        currency={row.currency || "CAD"}
+                        visible={canViewPay}
+                        rates={fxRates}
+                      />{" "}
+                      · {row.effectiveDate}
+                    </>
+                  ),
+                }))}
+              />
               <FxRatesFootnote rates={fxRates} />
             </>
           )}
@@ -412,21 +390,17 @@ export default async function StandardReportsPage({
     const rows = await getTimeOffScheduleReport(year);
     body = (
       <Card>
-        <CardContent className="pt-6 space-y-2">
-          {rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No scheduled time off this year</p>
-          ) : (
-            rows.map((row) => (
-              <div key={row.id} className="text-sm flex justify-between gap-4">
-                <span>
-                  {row.firstName} {row.lastName} · {row.policy || "Time off"}
-                </span>
-                <span>
-                  {row.startDate} – {row.endDate} · {row.daysRequested}d · {row.status}
-                </span>
-              </div>
-            ))
-          )}
+        <CardContent className="pt-6">
+          <TwoColumnTable
+            keyHeader="Person / policy"
+            valueHeader="Schedule"
+            emptyMessage="No scheduled time off this year"
+            rows={rows.map((row) => ({
+              id: String(row.id),
+              label: `${row.firstName} ${row.lastName} · ${row.policy || "Time off"}`,
+              value: `${row.startDate} – ${row.endDate} · ${row.daysRequested}d · ${row.status}`,
+            }))}
+          />
         </CardContent>
       </Card>
     );

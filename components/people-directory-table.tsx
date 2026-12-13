@@ -1,13 +1,20 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Download, LayoutGrid } from "lucide-react";
+import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
-import { PeopleViewSelector } from "@/components/people-view-selector";
-import { ColumnChooserDialog } from "@/components/column-chooser-dialog";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Download, LayoutGrid } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { PeopleViewSelector } from "@/components/people-view-selector";
+import { ColumnChooserDialog } from "@/components/column-chooser-dialog";
 
 interface SavedView {
   id: number;
@@ -38,7 +45,7 @@ interface PeopleDirectoryTableProps {
   fxSource?: string | null;
 }
 
-const BASE_COLUMN_CONFIG: Record<string, { label: string; render: (emp: Employee) => any }> = {
+const BASE_COLUMN_CONFIG: Record<string, { label: string; render: (emp: Employee) => string }> = {
   employeeNumber: { label: "Employee #", render: (e) => e.employeeNumber || "-" },
   name: { label: "Name", render: (e) => e.name },
   email: { label: "Email", render: (e) => e.email },
@@ -65,30 +72,31 @@ export function PeopleDirectoryTable({
       (canViewPay ? [...DEFAULT_COLUMNS, "pay"] : DEFAULT_COLUMNS)
   );
 
-  const COLUMN_CONFIG: Record<
-    string,
-    { label: string; render: (emp: Employee) => string }
-  > = {
-    ...BASE_COLUMN_CONFIG,
-    ...(canViewPay
-      ? {
-          pay: {
-            label: showUsd ? "Pay (USD)" : "Pay",
-            render: (e: Employee) =>
-              showUsd
-                ? e.payUsdDisplay || e.payDisplay || "-"
-                : e.payDisplay || "-",
-          },
-        }
-      : {}),
-  };
+  const COLUMN_CONFIG = useMemo<
+    Record<string, { label: string; render: (emp: Employee) => string }>
+  >(
+    () => ({
+      ...BASE_COLUMN_CONFIG,
+      ...(canViewPay
+        ? {
+            pay: {
+              label: showUsd ? "Pay (USD)" : "Pay",
+              render: (e: Employee) =>
+                showUsd
+                  ? e.payUsdDisplay || e.payDisplay || "-"
+                  : e.payDisplay || "-",
+            },
+          }
+        : {}),
+    }),
+    [canViewPay, showUsd]
+  );
   const AVAILABLE_COLUMNS = Object.keys(COLUMN_CONFIG).map((id) => ({
     id,
     label: COLUMN_CONFIG[id].label,
   }));
 
   useEffect(() => {
-    // Load from localStorage on mount
     const saved = localStorage.getItem("peopleDirectoryColumns");
     if (saved) {
       try {
@@ -103,6 +111,36 @@ export function PeopleDirectoryTable({
     setSelectedColumns(columns);
     localStorage.setItem("peopleDirectoryColumns", JSON.stringify(columns));
   };
+
+  const columns = useMemo<ColumnDef<Employee>[]>(
+    () =>
+      selectedColumns
+        .filter((col) => COLUMN_CONFIG[col])
+        .map((col) => ({
+          id: col,
+          accessorFn: (emp) => COLUMN_CONFIG[col].render(emp),
+          header: COLUMN_CONFIG[col].label,
+          cell: ({ row }) => {
+            const value = COLUMN_CONFIG[col].render(row.original);
+            if (col === "name") {
+              return (
+                <Link
+                  href={`/people/${row.original.id}`}
+                  className="font-medium hover:underline"
+                >
+                  {value}
+                </Link>
+              );
+            }
+            return value || "-";
+          },
+        })),
+    [selectedColumns, COLUMN_CONFIG]
+  );
+
+  const rateLabel = fxRateDate
+    ? `Bank of Canada rate as of ${fxRateDate}${fxSource ? ` (${fxSource})` : ""}`
+    : "No Bank of Canada USD rate on file";
 
   return (
     <div className="space-y-6">
@@ -139,48 +177,23 @@ export function PeopleDirectoryTable({
           <Switch id="usd-toggle" checked={showUsd} onCheckedChange={setShowUsd} />
           <Label htmlFor="usd-toggle">Show USD equivalent</Label>
           {showUsd ? (
-            <p className="text-xs text-muted-foreground">
-              {fxRateDate
-                ? `Bank of Canada rate as of ${fxRateDate}${fxSource ? ` (${fxSource})` : ""}`
-                : "No Bank of Canada USD rate on file"}
-            </p>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <p className="text-xs text-muted-foreground">{rateLabel}</p>
+              </TooltipTrigger>
+              <TooltipContent>{rateLabel}</TooltipContent>
+            </Tooltip>
           ) : null}
         </div>
       ) : null}
 
-      <div className="rounded-md border">
-        <table className="w-full">
-          <thead className="bg-muted">
-            <tr>
-              {selectedColumns.map((col) => (
-                <th key={col} className="px-4 py-3 text-left text-sm font-medium">
-                  {COLUMN_CONFIG[col]?.label || col}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {employees.map((emp) => (
-              <tr key={emp.id} className="hover:bg-muted/50">
-                {selectedColumns.map((col) => (
-                  <td key={col} className="px-4 py-3 text-sm">
-                    {col === "name" ? (
-                      <Link
-                        href={`/people/${emp.id}`}
-                        className="font-medium hover:underline"
-                      >
-                        {COLUMN_CONFIG[col]?.render(emp)}
-                      </Link>
-                    ) : (
-                      COLUMN_CONFIG[col]?.render(emp) || "-"
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={columns}
+        data={employees}
+        density="comfortable"
+        getRowId={(emp) => String(emp.id)}
+        emptyMessage="No employees to show."
+      />
     </div>
   );
 }

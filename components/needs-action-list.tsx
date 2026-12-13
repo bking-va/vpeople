@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import type { NeedsActionItem } from "@/lib/needs-action";
 
 export function NeedsActionList({ items }: { items: NeedsActionItem[] }) {
@@ -11,7 +13,7 @@ export function NeedsActionList({ items }: { items: NeedsActionItem[] }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const run = async (item: NeedsActionItem) => {
+  const run = useCallback(async (item: NeedsActionItem) => {
     if (item.action === "open") return;
     setBusyId(item.id);
     setError(null);
@@ -44,7 +46,53 @@ export function NeedsActionList({ items }: { items: NeedsActionItem[] }) {
     } finally {
       setBusyId(null);
     }
-  };
+  }, [router]);
+
+  const columns = useMemo<ColumnDef<NeedsActionItem>[]>(
+    () => [
+      {
+        accessorKey: "title",
+        header: "Item",
+        cell: ({ row }) => (
+          <div>
+            <Link href={row.original.href} className="font-medium text-sm hover:underline">
+              {row.original.title}
+            </Link>
+            <p className="text-xs text-muted-foreground">{row.original.subtitle}</p>
+          </div>
+        ),
+      },
+      {
+        id: "action",
+        header: "",
+        cell: ({ row }) => {
+          const item = row.original;
+          if (item.action === "open") {
+            return (
+              <div className="flex justify-end">
+                <Button asChild size="sm" variant="outline">
+                  <Link href={item.href}>Open</Link>
+                </Button>
+              </div>
+            );
+          }
+          return (
+            <div className="flex justify-end">
+              <Button
+                size="sm"
+                variant={item.action === "approve" ? "default" : "outline"}
+                disabled={busyId === item.id}
+                onClick={() => run(item)}
+              >
+                {item.action === "approve" ? "Approve" : "Mark done"}
+              </Button>
+            </div>
+          );
+        },
+      },
+    ],
+    [busyId, run]
+  );
 
   if (items.length === 0) {
     return <p className="text-sm text-muted-foreground">Nothing needs action right now.</p>;
@@ -53,33 +101,12 @@ export function NeedsActionList({ items }: { items: NeedsActionItem[] }) {
   return (
     <div className="space-y-3">
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      {items.map((item) => (
-        <div
-          key={item.id}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
-        >
-          <div>
-            <Link href={item.href} className="font-medium text-sm hover:underline">
-              {item.title}
-            </Link>
-            <p className="text-xs text-muted-foreground">{item.subtitle}</p>
-          </div>
-          {item.action === "open" ? (
-            <Button asChild size="sm" variant="outline">
-              <Link href={item.href}>Open</Link>
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant={item.action === "approve" ? "default" : "outline"}
-              disabled={busyId === item.id}
-              onClick={() => run(item)}
-            >
-              {item.action === "approve" ? "Approve" : "Mark done"}
-            </Button>
-          )}
-        </div>
-      ))}
+      <DataTable
+        columns={columns}
+        data={items}
+        density="comfortable"
+        getRowId={(item) => item.id}
+      />
     </div>
   );
 }

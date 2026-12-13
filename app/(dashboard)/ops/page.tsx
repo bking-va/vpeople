@@ -6,6 +6,7 @@ import { listNeedsAction } from "@/lib/needs-action";
 import { listProbationCheckIns, listUpcomingNewHires } from "@/lib/hire-lists";
 import { getAuthenticatedViewer } from "@/lib/session-viewer";
 import { NeedsActionList } from "@/components/needs-action-list";
+import { TwoColumnTable } from "@/components/report-data-tables";
 
 export default async function PeopleOpsNeedsActionPage() {
   const authz = await getAuthenticatedViewer();
@@ -51,17 +52,18 @@ export default async function PeopleOpsNeedsActionPage() {
               </Link>
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            {probation.length === 0 ? (
-              <p className="text-muted-foreground">No recent hires with a manager.</p>
-            ) : (
-              probation.slice(0, 5).map((row) => (
-                <Link key={row.id} href={row.href} className="block hover:underline">
-                  {row.name}
-                  <span className="text-muted-foreground"> · {row.hireDate}</span>
-                </Link>
-              ))
-            )}
+          <CardContent>
+            <TwoColumnTable
+              keyHeader="Name"
+              valueHeader="Hire date"
+              emptyMessage="No recent hires with a manager."
+              rows={probation.slice(0, 5).map((row) => ({
+                id: String(row.id),
+                label: row.name,
+                href: row.href,
+                value: row.hireDate || "—",
+              }))}
+            />
           </CardContent>
         </Card>
         <Card>
@@ -74,17 +76,18 @@ export default async function PeopleOpsNeedsActionPage() {
               </Link>
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            {upcoming.length === 0 ? (
-              <p className="text-muted-foreground">No hires in the next 6 days.</p>
-            ) : (
-              upcoming.slice(0, 5).map((row) => (
-                <Link key={row.id} href={row.href} className="block hover:underline">
-                  {row.name}
-                  <span className="text-muted-foreground"> · {row.hireDate}</span>
-                </Link>
-              ))
-            )}
+          <CardContent>
+            <TwoColumnTable
+              keyHeader="Name"
+              valueHeader="Hire date"
+              emptyMessage="No hires in the next 6 days."
+              rows={upcoming.slice(0, 5).map((row) => ({
+                id: String(row.id),
+                label: row.name,
+                href: row.href,
+                value: row.hireDate || "—",
+              }))}
+            />
           </CardContent>
         </Card>
       </div>
