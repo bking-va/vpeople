@@ -21,9 +21,10 @@ interface Balance {
 interface TimeOffRequestFormProps {
   employeeId: number;
   balances: Balance[];
+  embedded?: boolean;
 }
 
-export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormProps) {
+export function TimeOffRequestForm({ employeeId, balances, embedded }: TimeOffRequestFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +86,13 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
         throw new Error(error.error || "Failed to submit request");
       }
 
-      router.push("/time-off");
+      if (!embedded) {
+        router.push("/time-off");
+      } else {
+        setStartDate("");
+        setEndDate("");
+        setLoading(false);
+      }
       router.refresh();
     } catch (err: any) {
       setError(err.message);
@@ -94,8 +101,8 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <Card>
+    <form onSubmit={handleSubmit} className="space-y-6 overflow-x-clip">
+      <Card className="overflow-x-clip">
         <CardHeader>
           <CardTitle>Time Off Request Details</CardTitle>
         </CardHeader>
@@ -209,13 +216,15 @@ export function TimeOffRequestForm({ employeeId, balances }: TimeOffRequestFormP
             <Button type="submit" disabled={loading || hasInsufficient}>
               {loading ? "Submitting..." : "Submit Request"}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.back()}
-            >
-              Cancel
-            </Button>
+            {embedded ? null : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => router.back()}
+              >
+                Cancel
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

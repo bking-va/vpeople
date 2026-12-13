@@ -1,0 +1,212 @@
+import {
+  allowedInlineProfilePatch,
+  canInlineEditProfile,
+} from "@/lib/inline-profile";
+import {
+  PROFILE_CHANGE_GROUPS,
+  SENSITIVE_SELF_SERVICE_KEYS,
+  applyEmployeePatchFromPayload,
+  canReviewProfileChange,
+  canSubmitProfileChange,
+  profileChangeTimelineDetail,
+  sanitizeProfileChangePayload,
+  stripSensitiveSelfServiceKeys,
+} from "@/lib/self-service";
+
+describe("self-service permissions", () => {
+  test("only the employee can submit a change request for themselves", () => {
+    expect(canSubmitProfileChange({ isSelf: true, canManageUsers: false })).toBe(
+      true
+    );
+    expect(
+      canSubmitProfileChange({ isSelf: false, canManageUsers: false })
+    ).toBe(false);
+    expect(
+      canSubmitProfileChange({ isSelf: false, canManageUsers: true })
+    ).toBe(false);
+    expect(
+      canSubmitProfileChange({ isSelf: false, accessLevel: "manager" })
+    ).toBe(false);
+  });
+
+  test("People Ops can review; regional_view and managers cannot", () => {
+    expect(
+      canReviewProfileChange({ accessLevel: "full_admin", canManageUsers: false })
+    ).toBe(true);
+    expect(
+      canReviewProfileChange({ accessLevel: "employee", canManageUsers: true })
+    ).toBe(true);
+    expect(
+      canReviewProfileChange({
+        accessLevel: "regional_view",
+        canManageUsers: false,
+      })
+    ).toBe(false);
+    expect(
+      canReviewProfileChange({ accessLevel: "manager", canManageUsers: false })
+    ).toBe(false);
+    expect(
+      canReviewProfileChange({ accessLevel: "employee", canManageUsers: false })
+    ).toBe(false);
+  });
+
+  test("self cannot immediately patch personal info that must go through People Ops", () => {
+    expect(canInlineEditProfile({ isSelf: true, canManageUsers: false })).toBe(
+      true
+    );
+    expect(
+      allowedInlineProfilePatch(
+        { preferredName: "Ada", workPhone: "555-0100", sin: "111" },
+        { isSelf: true, canManageUsers: false }
+      )
+    ).toEqual({});
+    expect(
+      allowedInlineProfilePatch(
+        { firstName: "Ada", lastName: "Lovelace" },
+        { isSelf: true, canManageUsers: false }
+      )
+    ).toEqual({});
+  });
+
+  test("People Ops can still immediately patch allowed profile fields", () => {
+    expect(
+      allowedInlineProfilePatch(
+        { preferredName: "Ada", sin: "should-not-copy", payRate: "99" },
+        { isSelf: false, canManageUsers: true }
+      )
+    ).toEqual({ preferredName: "Ada" });
+  });
+});
+
+describe("self-service payload sanitization", () => {
+  test("keeps only the requested group and drops unknown fields", () => {
+    expect(
+      sanitizeProfileChangePayload("preferred_name", {
+        preferredName: "Ada",
+        firstName: "Legal",
+        jobTitle: "CEO",
+      })
+    ).toEqual({ preferredName: "Ada" });
+    expect(
+      sanitizeProfileChangePayload("pronouns", { pronouns: "they/them" })
+    ).toEqual({ pronouns: "they/them" });
+  });
+
+  test("never copies SIN, SSN, bank, compensation, or date of birth", () => {
+    const dirty = {
+      preferredName: "Ada",
+      sin: "123-456-789",
+      ssn: "000-00-0000",
+      bankAccount: "999",
+      bankRouting: "021000021",
+      payRate: "100000",
+      salary: "100000",
+      compensation: { bonus: 1 },
+      birthDate: "1990-01-01",
+      dateOfBirth: "1990-01-01",
+      dob: "1990-01-01",
+    };
+    expect(sanitizeProfileChangePayload("preferred_name", dirty)).toEqual({
+      preferredName: "Ada",
+    });
+    for (const key of SENSITIVE_SELF_SERVICE_KEYS) {
+      expect(sanitizeProfileChangePayload("preferred_name", dirty)).not.toHaveProperty(
+        key
+      );
+    }
+  });
+
+  test("strips sensitive keys from nested emergency-contact payloads", () => {
+    const payload = sanitizeProfileChangePayload("emergency_contacts", {
+      contacts: [
+        {
+          name: "Grace",
+          relationship: "Partner",
+          phone: "555-0100",
+          sin: "leak",
+          birthDate: "1980-01-01",
+        },
+      ],
+      ssn: "nope",
+    });
+    expect(payload).toEqual({
+      contacts: [
+        {
+          name: "Grace",
+          relationship: "Partner",
+          phone: "555-0100",
+        },
+      ],
+    });
+    expect(JSON.stringify(payload)).not.toMatch(/sin|ssn|birthDate|bank|payRate/i);
+  });
+
+  test("rejects groups outside the self-service set", () => {
+    expect(sanitizeProfileChangePayload("compensation", { payRate: "1" })).toEqual(
+      {}
+    );
+    expect(sanitizeProfileChangePayload("legal_name", { firstName: "Ada" })).toEqual(
+      {}
+    );
+    expect(PROFILE_CHANGE_GROUPS).toEqual([
+      "preferred_name",
+      "pronouns",
+      "phone",
+      "address",
+      "emergency_contacts",
+    ]);
+  });
+
+  test("stripSensitiveSelfServiceKeys drops blocked keys at any depth", () => {
+    expect(
+      stripSensitiveSelfServiceKeys({
+        ok: true,
+        nested: { ssn: "x", keep: "yes", birthDate: "no" },
+      })
+    ).toEqual({ ok: true, nested: { keep: "yes" } });
+  });
+});
+
+describe("applying and displaying change requests", () => {
+  test("applyEmployeePatchFromPayload only writes allowed employee columns", () => {
+    expect(
+      applyEmployeePatchFromPayload("preferred_name", {
+        preferredName: "Ada",
+        sin: "x",
+        firstName: "Nope",
+      })
+    ).toEqual({ preferredName: "Ada" });
+    expect(
+      applyEmployeePatchFromPayload("address", {
+        addressStreet1: "1 Main",
+        addressCity: "Saskatoon",
+        addressProvince: "SK",
+        addressPostalCode: "S7K 1J5",
+        addressCountry: "Canada",
+        birthDate: "1990-01-01",
+      })
+    ).toEqual({
+      addressStreet1: "1 Main",
+      addressCity: "Saskatoon",
+      addressProvince: "SK",
+      addressPostalCode: "S7K 1J5",
+      addressCountry: "Canada",
+    });
+    expect(applyEmployeePatchFromPayload("emergency_contacts", { contacts: [] })).toEqual(
+      {}
+    );
+  });
+
+  test("timeline detail never prints sensitive fields", () => {
+    const detail = profileChangeTimelineDetail({
+      group: "preferred_name",
+      status: "approved",
+      payload: { preferredName: "Ada", sin: "111", birthDate: "1990-01-01" },
+    });
+    expect(detail).toContain("preferred name");
+    expect(detail).toContain("Ada");
+    expect(detail.toLowerCase()).not.toContain("sin");
+    expect(detail).not.toContain("111");
+    expect(detail).not.toContain("1990");
+  });
+});

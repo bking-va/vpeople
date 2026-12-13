@@ -110,10 +110,10 @@ describe("inline profile permissions", () => {
   test("self and HR can patch allowed fields only", () => {
     expect(
       allowedInlineProfilePatch(
-        { preferredName: "Ada", sin: "should-not-copy", payRate: "99" },
+        { preferredName: "Ada", sin: "should-not-copy", payRate: "99", linkedInUrl: "https://x" },
         { isSelf: true, canManageUsers: false }
       )
-    ).toEqual({ preferredName: "Ada" });
+    ).toEqual({ linkedInUrl: "https://x" });
     expect(
       allowedInlineProfilePatch(
         { workPhone: "555-0100" },

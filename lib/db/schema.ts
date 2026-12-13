@@ -222,6 +222,7 @@ export const employees = pgTable("employees", {
   middleName: text("middle_name"),
   lastName: text("last_name").notNull(),
   preferredName: text("preferred_name"),
+  pronouns: text("pronouns"),
   email: text("email").notNull().unique(),
   workPhone: text("work_phone"),
   extension: text("extension"),
@@ -532,6 +533,31 @@ export const emergencyContacts = pgTable("emergency_contacts", {
   alternatePhone: text("alternate_phone"),
   email: text("email"),
   isPrimary: boolean("is_primary").default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const profileChangeStatusEnum = pgEnum("profile_change_status", [
+  "pending",
+  "approved",
+  "rejected",
+]);
+
+export const profileChangeRequests = pgTable("profile_change_requests", {
+  id: serial("id").primaryKey(),
+  employeeId: integer("employee_id")
+    .notNull()
+    .references(() => employees.id, { onDelete: "cascade" }),
+  requestedById: integer("requested_by_id")
+    .notNull()
+    .references(() => employees.id),
+  reviewedById: integer("reviewed_by_id").references(() => employees.id),
+  fieldGroup: text("field_group").notNull(),
+  payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+  previousValues: jsonb("previous_values").$type<Record<string, unknown>>(),
+  status: profileChangeStatusEnum("status").default("pending").notNull(),
+  reviewNotes: text("review_notes"),
+  reviewedAt: timestamp("reviewed_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

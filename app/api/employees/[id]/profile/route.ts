@@ -65,6 +65,7 @@ export async function PATCH(
     .select({
       id: employees.id,
       preferredName: employees.preferredName,
+      pronouns: employees.pronouns,
       workPhone: employees.workPhone,
       extension: employees.extension,
       mobilePhone: employees.mobilePhone,

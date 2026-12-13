@@ -17,6 +17,7 @@ import {
   timeOffBalanceAdjustments,
   employmentStatusHistory,
   emergencyContacts,
+  profileChangeRequests,
   employeeNotes,
   employeeTasks,
   employeeTeams,
@@ -78,6 +79,9 @@ import { Button } from "@/components/ui/button";
 import { getEmployeeTimeline } from "@/lib/timeline";
 import { ProfileTimeline } from "@/components/profile-timeline";
 import { InlineProfileField } from "@/components/inline-profile-field";
+import { SelfServiceChangeForm } from "@/components/self-service-change-form";
+import { TimeOffRequestForm } from "@/components/time-off-request-form";
+import { isProfileChangeGroup, type ProfileChangeGroup } from "@/lib/self-service";
 
 export default async function EmployeeProfilePage({
   params,
@@ -109,6 +113,7 @@ export default async function EmployeeProfilePage({
       middleName: employees.middleName,
       lastName: employees.lastName,
       preferredName: employees.preferredName,
+      pronouns: employees.pronouns,
       email: employees.email,
       personalEmail: employees.personalEmail,
       workPhone: employees.workPhone,
@@ -258,6 +263,8 @@ export default async function EmployeeProfilePage({
     canViewSensitivePersonalInfo: permissions.canViewSensitivePersonalInfo,
   });
   const canEditEmployee = isViewingSelf || permissions.canManageUsers;
+  const canHrEditProfile = Boolean(permissions.canManageUsers);
+  const canSelfService = isViewingSelf;
   const displayEmail = visibleProfileEmail(employee.email, {
     isViewingSelf,
     canViewSensitivePersonalInfo: permissions.canViewSensitivePersonalInfo,
@@ -367,6 +374,21 @@ export default async function EmployeeProfilePage({
     .select()
     .from(emergencyContacts)
     .where(eq(emergencyContacts.employeeId, employeeId));
+
+  const profileChanges =
+    isViewingSelf || canHrEditProfile
+      ? await db
+          .select()
+          .from(profileChangeRequests)
+          .where(eq(profileChangeRequests.employeeId, employeeId))
+          .orderBy(desc(profileChangeRequests.createdAt))
+      : [];
+  const pendingSelfServiceGroups = profileChanges
+    .filter(
+      (row): row is typeof row & { fieldGroup: ProfileChangeGroup } =>
+        row.status === "pending" && isProfileChangeGroup(row.fieldGroup)
+    )
+    .map((row) => row.fieldGroup);
 
   const tasks = (
     await db
@@ -621,7 +643,35 @@ export default async function EmployeeProfilePage({
           <TabsTrigger value="tasks">Onboarding/Offboarding</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="personal" className="space-y-4">
+        <TabsContent value="personal" className="space-y-4 overflow-x-clip">
+          {canSelfService ? (
+            <SelfServiceChangeForm
+              employeeId={employee.id}
+              pendingGroups={pendingSelfServiceGroups}
+              values={{
+                preferredName: employee.preferredName || "",
+                pronouns: employee.pronouns || "",
+                workPhone: employee.workPhone || "",
+                extension: employee.extension || "",
+                mobilePhone: employee.mobilePhone || "",
+                homePhone: employee.homePhone || "",
+                addressStreet1: employee.addressStreet1 || "",
+                addressStreet2: employee.addressStreet2 || "",
+                addressCity: employee.addressCity || "",
+                addressProvince: employee.addressProvince || "",
+                addressPostalCode: employee.addressPostalCode || "",
+                addressCountry: employee.addressCountry || "",
+                contacts: contacts.map((contact) => ({
+                  name: contact.name || "",
+                  relationship: contact.relationship || "",
+                  phone: contact.phone || "",
+                  alternatePhone: contact.alternatePhone || "",
+                  email: contact.email || "",
+                  isPrimary: Boolean(contact.isPrimary),
+                })),
+              }}
+            />
+          ) : null}
           <Card>
             <CardHeader>
               <CardTitle>Basic Information</CardTitle>
@@ -632,14 +682,14 @@ export default async function EmployeeProfilePage({
                 field="firstName"
                 label="First Name"
                 value={employee.firstName}
-                canEdit={canEditEmployee}
+                canEdit={canHrEditProfile}
               />
               <InlineProfileField
                 employeeId={employee.id}
                 field="lastName"
                 label="Last Name"
                 value={employee.lastName}
-                canEdit={canEditEmployee}
+                canEdit={canHrEditProfile}
               />
               <InfoField label="Middle Name" value={employee.middleName} />
               <InlineProfileField
@@ -647,7 +697,14 @@ export default async function EmployeeProfilePage({
                 field="preferredName"
                 label="Preferred Name"
                 value={employee.preferredName}
-                canEdit={canEditEmployee}
+                canEdit={canHrEditProfile}
+              />
+              <InlineProfileField
+                employeeId={employee.id}
+                field="pronouns"
+                label="Pronouns"
+                value={employee.pronouns}
+                canEdit={canHrEditProfile}
               />
               <InfoField label="Birth Date" value={formatDate(employee.birthDate)} />
               <InfoField label="Gender" value={employee.gender} />
@@ -685,21 +742,21 @@ export default async function EmployeeProfilePage({
                 field="workPhone"
                 label="Work Phone"
                 value={employee.workPhone}
-                canEdit={canEditEmployee}
+                canEdit={canHrEditProfile}
               />
               <InlineProfileField
                 employeeId={employee.id}
                 field="extension"
                 label="Extension"
                 value={employee.extension}
-                canEdit={canEditEmployee}
+                canEdit={canHrEditProfile}
               />
               <InlineProfileField
                 employeeId={employee.id}
                 field="mobilePhone"
                 label="Mobile Phone"
                 value={employee.mobilePhone}
-                canEdit={canEditEmployee}
+                canEdit={canHrEditProfile}
               />
               <InfoField label="Home Phone" value={employee.homePhone} />
               <InfoField label="Personal Email" value={displayPersonalEmail} />
@@ -1123,8 +1180,21 @@ export default async function EmployeeProfilePage({
           </TabsContent>
         )}
 
-        <TabsContent value="time-off" className="space-y-4">
-          <div className="grid md:grid-cols-3 gap-4">
+        <TabsContent value="time-off" className="space-y-4 overflow-x-clip">
+          {isViewingSelf ? (
+            <TimeOffRequestForm
+              embedded
+              employeeId={employee.id}
+              balances={timeOffData.map((item) => ({
+                id: item.balance.id,
+                balance: item.balance.balance,
+                policyId: item.balance.policyId,
+                policyName: item.policy?.name ?? null,
+                policyType: item.policy?.policyType ?? null,
+              }))}
+            />
+          ) : null}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {timeOffData.map((item) => (
               <Card key={item.balance.id}>
                 <CardHeader>
@@ -1213,7 +1283,13 @@ export default async function EmployeeProfilePage({
           )}
         </TabsContent>
 
-        <TabsContent value="emergency" className="space-y-4">
+        <TabsContent value="emergency" className="space-y-4 overflow-x-clip">
+          {isViewingSelf ? (
+            <p className="text-sm text-muted-foreground">
+              Update emergency contacts from the Personal tab. People Ops reviews the request
+              before it replaces the contacts on file.
+            </p>
+          ) : null}
           <Card>
             <CardHeader>
               <CardTitle>Emergency Contacts</CardTitle>

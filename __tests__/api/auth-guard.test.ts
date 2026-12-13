@@ -29,6 +29,11 @@ import { NextRequest } from "next/server";
 // Import all route handlers
 import { GET as getSearch } from "@/app/api/search/route";
 import { PATCH as patchProfile } from "@/app/api/employees/[id]/profile/route";
+import {
+  GET as getProfileChanges,
+  POST as postProfileChange,
+} from "@/app/api/employees/[id]/profile-changes/route";
+import { POST as reviewProfileChange } from "@/app/api/profile-changes/[id]/review/route";
 import { PATCH as patchTask } from "@/app/api/tasks/[id]/route";
 import { GET as getJobOpenings, POST as postJobOpening } from "@/app/api/hiring/openings/route";
 import { GET as getJobOpening } from "@/app/api/hiring/openings/[id]/route";
@@ -74,6 +79,30 @@ describe("API Authentication Guards", () => {
         body: JSON.stringify({ preferredName: "Ada" }),
       });
       const res = await patchProfile(req, { params: Promise.resolve({ id: "1" }) });
+      expect(res.status).toBe(401);
+    });
+
+    test("GET /api/employees/[id]/profile-changes returns 401 without session", async () => {
+      const req = createMockRequest("/api/employees/1/profile-changes");
+      const res = await getProfileChanges(req, { params: Promise.resolve({ id: "1" }) });
+      expect(res.status).toBe(401);
+    });
+
+    test("POST /api/employees/[id]/profile-changes returns 401 without session", async () => {
+      const req = createMockRequest("/api/employees/1/profile-changes", {
+        method: "POST",
+        body: JSON.stringify({ group: "preferred_name", payload: { preferredName: "Ada" } }),
+      });
+      const res = await postProfileChange(req, { params: Promise.resolve({ id: "1" }) });
+      expect(res.status).toBe(401);
+    });
+
+    test("POST /api/profile-changes/[id]/review returns 401 without session", async () => {
+      const req = createMockRequest("/api/profile-changes/1/review", {
+        method: "POST",
+        body: JSON.stringify({ action: "approve" }),
+      });
+      const res = await reviewProfileChange(req, { params: Promise.resolve({ id: "1" }) });
       expect(res.status).toBe(401);
     });
 

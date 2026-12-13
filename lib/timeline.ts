@@ -7,9 +7,11 @@ import {
   employees,
   employmentStatusHistory,
   jobHistory,
+  profileChangeRequests,
 } from "@/lib/db/schema";
 import { formatEmploymentStatus } from "@/lib/utils/formatters";
 import { redactTerminationDetails } from "@/lib/authz";
+import { profileChangeEvents } from "@/lib/profile-changes";
 import {
   compensationTimelineDetail,
   includeTimelineKind,
@@ -154,6 +156,19 @@ export async function getEmployeeTimeline(opts: {
   events.push(
     ...visibleTimelineTaskEvents(tasks, opts.canViewTerminationDetails)
   );
+
+  const profileChanges = await db
+    .select({
+      id: profileChangeRequests.id,
+      fieldGroup: profileChangeRequests.fieldGroup,
+      status: profileChangeRequests.status,
+      payload: profileChangeRequests.payload,
+      createdAt: profileChangeRequests.createdAt,
+      reviewedAt: profileChangeRequests.reviewedAt,
+    })
+    .from(profileChangeRequests)
+    .where(eq(profileChangeRequests.employeeId, opts.employeeId));
+  events.push(...profileChangeEvents(profileChanges));
 
   return mergeTimelineEvents(events);
 }
