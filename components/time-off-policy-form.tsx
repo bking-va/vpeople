@@ -16,28 +16,40 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-interface TimeOffPolicyFormProps {
-  policy?: {
-    id: number;
-    name: string;
-    policyType: string;
-    country: string | null;
-    accrualRate: string | null;
-    accrualPeriod: string | null;
-    maxCarryover: string | null;
-    maxBalance: string | null;
-    requiresApproval: boolean | null;
-    description: string | null;
-  };
-}
+export type TimeOffPolicyFormPolicy = {
+  id: number;
+  name: string;
+  policyType: string;
+  country: string | null;
+  employeeGroupId: number | null;
+  waitingPeriodDays: number | null;
+  holidayCalendarId: number | null;
+  accrualRate: string | null;
+  accrualPeriod: string | null;
+  maxCarryover: string | null;
+  maxBalance: string | null;
+  requiresApproval: boolean | null;
+  description: string | null;
+};
 
-export function TimeOffPolicyForm({ policy }: TimeOffPolicyFormProps) {
+export function TimeOffPolicyForm({
+  policy,
+  groups = [],
+  calendars = [],
+}: {
+  policy?: TimeOffPolicyFormPolicy;
+  groups?: Array<{ id: number; name: string }>;
+  calendars?: Array<{ id: number; name: string; country: string }>;
+}) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     name: policy?.name || "",
     policyType: policy?.policyType || "vacation",
     country: policy?.country || "",
+    employeeGroupId: policy?.employeeGroupId ? String(policy.employeeGroupId) : "",
+    waitingPeriodDays: policy?.waitingPeriodDays != null ? String(policy.waitingPeriodDays) : "",
+    holidayCalendarId: policy?.holidayCalendarId ? String(policy.holidayCalendarId) : "",
     accrualRate: policy?.accrualRate || "",
     accrualPeriod: policy?.accrualPeriod || "monthly",
     maxCarryover: policy?.maxCarryover || "",
@@ -64,6 +76,9 @@ export function TimeOffPolicyForm({ policy }: TimeOffPolicyFormProps) {
           maxCarryover: formData.maxCarryover || null,
           maxBalance: formData.maxBalance || null,
           country: formData.country || null,
+          employeeGroupId: formData.employeeGroupId || null,
+          waitingPeriodDays: formData.waitingPeriodDays || null,
+          holidayCalendarId: formData.holidayCalendarId || null,
         }),
       });
 
@@ -74,8 +89,8 @@ export function TimeOffPolicyForm({ policy }: TimeOffPolicyFormProps) {
 
       router.push("/settings/time-off-policies");
       router.refresh();
-    } catch (error: any) {
-      alert(error.message);
+    } catch (error: unknown) {
+      alert(error instanceof Error ? error.message : "Failed to save policy");
     } finally {
       setIsSubmitting(false);
     }
@@ -88,8 +103,12 @@ export function TimeOffPolicyForm({ policy }: TimeOffPolicyFormProps) {
           <CardTitle>{policy ? "Edit Policy" : "Create Policy"}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Leave rates, caps, and waiting periods empty until People Ops confirms the
+            values. Imported Bamboo policies keep their existing numbers.
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               <Label htmlFor="name">Policy Name *</Label>
               <Input
                 id="name"
@@ -100,7 +119,7 @@ export function TimeOffPolicyForm({ policy }: TimeOffPolicyFormProps) {
               />
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               <Label htmlFor="policyType">Policy Type *</Label>
               <Select
                 value={formData.policyType}
@@ -122,32 +141,99 @@ export function TimeOffPolicyForm({ policy }: TimeOffPolicyFormProps) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="country">Country</Label>
+            <div className="space-y-2 min-w-0">
+              <Label htmlFor="country">Region / country</Label>
               <Input
                 id="country"
                 value={formData.country}
                 onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                placeholder="e.g. Canada, US, India"
+                placeholder="Canada, US, India…"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="accrualRate">Accrual Rate (days)</Label>
+            <div className="space-y-2 min-w-0">
+              <Label htmlFor="employeeGroupId">Employee group</Label>
+              <Select
+                value={formData.employeeGroupId || "none"}
+                onValueChange={(value) =>
+                  setFormData({
+                    ...formData,
+                    employeeGroupId: value === "none" ? "" : value,
+                  })
+                }
+              >
+                <SelectTrigger id="employeeGroupId">
+                  <SelectValue placeholder="Any group" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Any group</SelectItem>
+                  {groups.map((group) => (
+                    <SelectItem key={group.id} value={String(group.id)}>
+                      {group.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2 min-w-0">
+              <Label htmlFor="waitingPeriodDays">Waiting period (days)</Label>
+              <Input
+                id="waitingPeriodDays"
+                type="number"
+                min="0"
+                step="1"
+                value={formData.waitingPeriodDays}
+                onChange={(e) =>
+                  setFormData({ ...formData, waitingPeriodDays: e.target.value })
+                }
+                placeholder="Leave empty if none"
+              />
+            </div>
+
+            <div className="space-y-2 min-w-0">
+              <Label htmlFor="holidayCalendarId">Holiday calendar</Label>
+              <Select
+                value={formData.holidayCalendarId || "none"}
+                onValueChange={(value) =>
+                  setFormData({
+                    ...formData,
+                    holidayCalendarId: value === "none" ? "" : value,
+                  })
+                }
+              >
+                <SelectTrigger id="holidayCalendarId">
+                  <SelectValue placeholder="Company-wide holidays" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Company-wide holidays</SelectItem>
+                  {calendars.map((calendar) => (
+                    <SelectItem key={calendar.id} value={String(calendar.id)}>
+                      {calendar.name} ({calendar.country})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2 min-w-0">
+              <Label htmlFor="accrualRate">Accrual rate (days per period)</Label>
               <Input
                 id="accrualRate"
                 type="number"
                 step="0.01"
                 value={formData.accrualRate}
                 onChange={(e) => setFormData({ ...formData, accrualRate: e.target.value })}
-                placeholder="e.g. 1.25"
+                placeholder="Leave empty until confirmed"
               />
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="accrualPeriod">Accrual Period</Label>
+            <div className="space-y-2 min-w-0">
+              <Label htmlFor="accrualPeriod">Accrual frequency</Label>
               <Select
                 value={formData.accrualPeriod}
                 onValueChange={(value) => setFormData({ ...formData, accrualPeriod: value })}
@@ -159,37 +245,35 @@ export function TimeOffPolicyForm({ policy }: TimeOffPolicyFormProps) {
                   <SelectItem value="monthly">Monthly</SelectItem>
                   <SelectItem value="biweekly">Biweekly</SelectItem>
                   <SelectItem value="annual">Annual</SelectItem>
-                  <SelectItem value="none">None (Fixed Balance)</SelectItem>
+                  <SelectItem value="none">None (fixed balance)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+          </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="maxBalance">Max Balance (days)</Label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2 min-w-0">
+              <Label htmlFor="maxBalance">Max balance (days)</Label>
               <Input
                 id="maxBalance"
                 type="number"
                 step="0.1"
                 value={formData.maxBalance}
                 onChange={(e) => setFormData({ ...formData, maxBalance: e.target.value })}
-                placeholder="e.g. 30"
+                placeholder="Leave empty for no cap"
               />
             </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="maxCarryover">Max Carryover (days)</Label>
-            <Input
-              id="maxCarryover"
-              type="number"
-              step="0.1"
-              value={formData.maxCarryover}
-              onChange={(e) => setFormData({ ...formData, maxCarryover: e.target.value })}
-              placeholder="e.g. 5"
-            />
-            <p className="text-sm text-muted-foreground">
-              Maximum days that can roll over to the next year
-            </p>
+            <div className="space-y-2 min-w-0">
+              <Label htmlFor="maxCarryover">Carryover cap (days)</Label>
+              <Input
+                id="maxCarryover"
+                type="number"
+                step="0.1"
+                value={formData.maxCarryover}
+                onChange={(e) => setFormData({ ...formData, maxCarryover: e.target.value })}
+                placeholder="Leave empty for unlimited"
+              />
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -198,7 +282,7 @@ export function TimeOffPolicyForm({ policy }: TimeOffPolicyFormProps) {
               id="description"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Policy details and eligibility criteria"
+              placeholder="Eligibility notes for this region or group"
               rows={3}
             />
           </div>
@@ -216,7 +300,7 @@ export function TimeOffPolicyForm({ policy }: TimeOffPolicyFormProps) {
             </Label>
           </div>
 
-          <div className="flex gap-2 pt-4">
+          <div className="flex flex-wrap gap-2 pt-4">
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Saving..." : policy ? "Update Policy" : "Create Policy"}
             </Button>

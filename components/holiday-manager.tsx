@@ -14,7 +14,14 @@ type Holiday = {
   name: string;
   date: string;
   country: string;
+  calendarId?: number | null;
   isRecurring: boolean | null;
+};
+
+type Calendar = {
+  id: number;
+  name: string;
+  country: string;
 };
 
 const COUNTRY_NAMES: Record<string, string> = {
@@ -25,9 +32,11 @@ const COUNTRY_NAMES: Record<string, string> = {
 
 export function HolidayManager({
   holidays,
+  calendars = [],
   canManage,
 }: {
   holidays: Holiday[];
+  calendars?: Calendar[];
   canManage: boolean;
 }) {
   const router = useRouter();
@@ -35,6 +44,7 @@ export function HolidayManager({
   const [date, setDate] = useState("");
   const [country, setCountry] = useState("CA");
   const [isRecurring, setIsRecurring] = useState(true);
+  const [calendarId, setCalendarId] = useState("");
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -49,6 +59,7 @@ export function HolidayManager({
     setDate("");
     setCountry("CA");
     setIsRecurring(true);
+    setCalendarId("");
     setEditingId(null);
   };
 
@@ -60,7 +71,13 @@ export function HolidayManager({
       const response = await fetch(url, {
         method: editingId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, date, country, isRecurring }),
+        body: JSON.stringify({
+          name,
+          date,
+          country,
+          isRecurring,
+          calendarId: calendarId || null,
+        }),
       });
       if (!response.ok) {
         const data = await response.json();
@@ -128,6 +145,24 @@ export function HolidayManager({
                 />
               </div>
             </div>
+            {calendars.length > 0 ? (
+              <div className="space-y-2 min-w-0">
+                <Label htmlFor="holidayCalendar">Regional calendar (optional)</Label>
+                <select
+                  id="holidayCalendar"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  value={calendarId}
+                  onChange={(event) => setCalendarId(event.target.value)}
+                >
+                  <option value="">Company-wide</option>
+                  {calendars.map((calendar) => (
+                    <option key={calendar.id} value={String(calendar.id)}>
+                      {calendar.name} ({calendar.country})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
             <div className="flex items-center gap-2">
               <Checkbox
                 id="holidayRecurring"
@@ -186,6 +221,9 @@ export function HolidayManager({
                               setDate(String(holiday.date).slice(0, 10));
                               setCountry(holiday.country);
                               setIsRecurring(holiday.isRecurring !== false);
+                              setCalendarId(
+                                holiday.calendarId != null ? String(holiday.calendarId) : ""
+                              );
                             }}
                           >
                             Edit

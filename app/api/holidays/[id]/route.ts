@@ -60,6 +60,12 @@ export async function PATCH(
         ? null
         : parseInt(String(data.locationId), 10);
   }
+  if (data.calendarId !== undefined) {
+    updates.calendarId =
+      data.calendarId === null || data.calendarId === ""
+        ? null
+        : parseInt(String(data.calendarId), 10);
+  }
 
   const [holiday] = await db
     .update(holidays)

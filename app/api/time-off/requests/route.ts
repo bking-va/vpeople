@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { employees, timeOffRequests, timeOffBalances } from "@/lib/db/schema";
+import { employees, timeOffRequests, timeOffBalances, timeOffPolicies } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import {
   assertTimeOffSpan,
   requestDaysExcludingHolidays,
   TimeOffSpanError,
 } from "@/lib/calendar-days";
-import { loadCompanyHolidays } from "@/lib/holidays";
+import { loadHolidaysForCalendar } from "@/lib/holidays";
 import { attachConfiguredTimeOffApproval } from "@/lib/time-off-workflow";
+import { isWaitingPeriodComplete } from "@/lib/time-off-policy-math";
 
 export async function POST(request: NextRequest) {
   const session = await auth();
@@ -30,7 +31,11 @@ export async function POST(request: NextRequest) {
     }
 
     const [employee] = await db
-      .select({ id: employees.id, managerId: employees.managerId })
+      .select({
+        id: employees.id,
+        managerId: employees.managerId,
+        hireDate: employees.hireDate,
+      })
       .from(employees)
       .where(eq(employees.id, session.user.employeeId))
       .limit(1);
@@ -61,14 +66,37 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const [policy] = await db
+      .select({
+        waitingPeriodDays: timeOffPolicies.waitingPeriodDays,
+        holidayCalendarId: timeOffPolicies.holidayCalendarId,
+      })
+      .from(timeOffPolicies)
+      .where(eq(timeOffPolicies.id, policyId))
+      .limit(1);
+
+    if (
+      policy &&
+      !isWaitingPeriodComplete({
+        hireDate: employee.hireDate,
+        waitingPeriodDays: policy.waitingPeriodDays,
+        asOf: new Date(`${String(startDate).slice(0, 10)}T00:00:00Z`),
+      })
+    ) {
+      return NextResponse.json(
+        { error: "This policy is still in its waiting period" },
+        { status: 400 }
+      );
+    }
+
     let days: number;
     try {
       assertTimeOffSpan(String(startDate), String(endDate));
-      const companyHolidays = await loadCompanyHolidays();
+      const holidays = await loadHolidaysForCalendar(policy?.holidayCalendarId);
       days = requestDaysExcludingHolidays(
         String(startDate),
         String(endDate),
-        companyHolidays
+        holidays
       );
     } catch (error) {
       if (error instanceof TimeOffSpanError) {

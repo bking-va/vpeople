@@ -47,6 +47,10 @@ import { POST as issueLetter } from "@/app/api/letter-templates/[id]/issue/route
 import { GET as getHolidays, POST as postHoliday } from "@/app/api/holidays/route";
 import { PATCH as patchHoliday, DELETE as deleteHoliday } from "@/app/api/holidays/[id]/route";
 import { POST as postTimeOffAdjustment } from "@/app/api/time-off/adjustments/route";
+import { GET as getEmployeeGroups, POST as postEmployeeGroup, PUT as putEmployeeGroup } from "@/app/api/settings/employee-groups/route";
+import { GET as getHolidayCalendars, POST as postHolidayCalendar } from "@/app/api/settings/holiday-calendars/route";
+import { GET as getTimeOffProjection } from "@/app/api/time-off/projection/route";
+import { POST as postPolicyAssignment } from "@/app/api/settings/time-off-policies/[id]/assignments/route";
 import { POST as createEmployee } from "@/app/api/employees/create/route";
 import { PATCH as patchWorkflow } from "@/app/api/settings/workflows/[id]/route";
 import { GET as bambooDirectory } from "@/app/api/bamboo/v1/employees/directory/route";
@@ -229,6 +233,61 @@ describe("API Authentication Guards", () => {
     test("DELETE /api/holidays/[id] returns 401 without session", async () => {
       const req = createMockRequest("/api/holidays/1", { method: "DELETE" });
       const res = await deleteHoliday(req, { params: Promise.resolve({ id: "1" }) });
+      expect(res.status).toBe(401);
+    });
+
+    test("GET /api/settings/employee-groups returns 401 without session", async () => {
+      const req = createMockRequest("/api/settings/employee-groups");
+      const res = await getEmployeeGroups();
+      expect(res.status).toBe(401);
+    });
+
+    test("POST /api/settings/employee-groups returns 401 without session", async () => {
+      const req = createMockRequest("/api/settings/employee-groups", {
+        method: "POST",
+        body: JSON.stringify({ name: "FT" }),
+      });
+      const res = await postEmployeeGroup(req);
+      expect(res.status).toBe(401);
+    });
+
+    test("PUT /api/settings/employee-groups returns 401 without session", async () => {
+      const req = createMockRequest("/api/settings/employee-groups", {
+        method: "PUT",
+        body: JSON.stringify({ employeeId: 1, employeeGroupId: 2 }),
+      });
+      const res = await putEmployeeGroup(req);
+      expect(res.status).toBe(401);
+    });
+
+    test("GET /api/settings/holiday-calendars returns 401 without session", async () => {
+      const res = await getHolidayCalendars();
+      expect(res.status).toBe(401);
+    });
+
+    test("POST /api/settings/holiday-calendars returns 401 without session", async () => {
+      const req = createMockRequest("/api/settings/holiday-calendars", {
+        method: "POST",
+        body: JSON.stringify({ name: "Canada", country: "CA" }),
+      });
+      const res = await postHolidayCalendar(req);
+      expect(res.status).toBe(401);
+    });
+
+    test("GET /api/time-off/projection returns 401 without session", async () => {
+      const req = createMockRequest("/api/time-off/projection?until=2026-12-31");
+      const res = await getTimeOffProjection(req);
+      expect(res.status).toBe(401);
+    });
+
+    test("POST /api/settings/time-off-policies/[id]/assignments returns 401 without session", async () => {
+      const req = createMockRequest("/api/settings/time-off-policies/1/assignments", {
+        method: "POST",
+        body: JSON.stringify({ locationId: 1 }),
+      });
+      const res = await postPolicyAssignment(req, {
+        params: Promise.resolve({ id: "1" }),
+      });
       expect(res.status).toBe(401);
     });
 

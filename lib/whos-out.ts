@@ -4,6 +4,7 @@ import { and, eq, gte, lte, or } from "drizzle-orm";
 import { isOutOnDate } from "@/lib/date-overlap";
 
 export { isOutOnDate } from "@/lib/date-overlap";
+export { scopeWhosOutRows } from "@/lib/time-off-assignment";
 
 export async function getWhosOut(startDate: string, endDate: string) {
   return db

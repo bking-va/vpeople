@@ -64,6 +64,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid locationId" }, { status: 400 });
   }
 
+  const calendarId =
+    data.calendarId === undefined || data.calendarId === null || data.calendarId === ""
+      ? null
+      : parseInt(String(data.calendarId), 10);
+  if (calendarId != null && !Number.isFinite(calendarId)) {
+    return NextResponse.json({ error: "Invalid calendarId" }, { status: 400 });
+  }
+
   const [holiday] = await db
     .insert(holidays)
     .values({
@@ -71,6 +79,7 @@ export async function POST(request: NextRequest) {
       date,
       country,
       locationId,
+      calendarId,
       isRecurring: data.isRecurring !== false,
     })
     .returning();

@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { employees, holidays } from "@/lib/db/schema";
+import { employees, holidayCalendars, holidays } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { getSessionUserPermissions } from "@/lib/permissions";
 import { canManageTimeOffOperations } from "@/lib/authz";
@@ -14,6 +14,7 @@ export default async function HolidaysPage() {
   }
 
   const allHolidays = await db.select().from(holidays).orderBy(holidays.date);
+  const calendars = await db.select().from(holidayCalendars).orderBy(holidayCalendars.name);
 
   const [actor] = session.user.employeeId
     ? await db
@@ -33,11 +34,12 @@ export default async function HolidaysPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Company Holidays</h1>
         <p className="text-muted-foreground">
-          Official holidays used when counting time-off request days
+          Official holidays used when counting time-off request days. Attach dates to a
+          regional calendar when People Ops has created one.
         </p>
       </div>
 
-      <HolidayManager holidays={allHolidays} canManage={canManage} />
+      <HolidayManager holidays={allHolidays} calendars={calendars} canManage={canManage} />
     </div>
   );
 }
