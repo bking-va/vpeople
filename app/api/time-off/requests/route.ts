@@ -10,7 +10,7 @@ import {
 } from "@/lib/calendar-days";
 import { loadHolidaysForCalendar } from "@/lib/holidays";
 import { attachConfiguredTimeOffApproval } from "@/lib/time-off-workflow";
-import { isWaitingPeriodComplete } from "@/lib/time-off-policy-math";
+import { timeOffWaitingPeriodError } from "@/lib/time-off-policy-math";
 
 export async function POST(request: NextRequest) {
   const session = await auth();
@@ -75,18 +75,15 @@ export async function POST(request: NextRequest) {
       .where(eq(timeOffPolicies.id, policyId))
       .limit(1);
 
-    if (
-      policy &&
-      !isWaitingPeriodComplete({
-        hireDate: employee.hireDate,
-        waitingPeriodDays: policy.waitingPeriodDays,
-        asOf: new Date(`${String(startDate).slice(0, 10)}T00:00:00Z`),
-      })
-    ) {
-      return NextResponse.json(
-        { error: "This policy is still in its waiting period" },
-        { status: 400 }
-      );
+    const waitingError = policy
+      ? timeOffWaitingPeriodError({
+          hireDate: employee.hireDate,
+          waitingPeriodDays: policy.waitingPeriodDays,
+          startDate: String(startDate),
+        })
+      : null;
+    if (waitingError) {
+      return NextResponse.json({ error: waitingError }, { status: 400 });
     }
 
     let days: number;

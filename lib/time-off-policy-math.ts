@@ -137,6 +137,7 @@ function walkUpcomingKeys(
       pushIfNew(cursor);
       cursor = addUtcDays(cursor, 7);
     }
+    pushIfNew(end);
     return keys;
   }
 
@@ -174,6 +175,7 @@ export type ProjectBalanceInput = {
   waitingPeriodDays: number | null | undefined;
   hireDate: string | null | undefined;
   scheduledUsage?: number;
+  usageEvents?: Array<{ at: Date; days: number }>;
 };
 
 export type ProjectBalanceResult = {
@@ -185,8 +187,48 @@ export type ProjectBalanceResult = {
 };
 
 type ProjectionEvent =
+  | { kind: "usage"; at: Date; days: number }
   | { kind: "carryover"; at: Date }
   | { kind: "accrual"; at: Date; key: string };
+
+const EVENT_ORDER: Record<ProjectionEvent["kind"], number> = {
+  usage: 0,
+  carryover: 1,
+  accrual: 2,
+};
+
+function periodEndDate(period: string, key: string): Date | null {
+  const start = periodStartDate(period, key);
+  if (!start) return null;
+  if (period === "monthly") {
+    return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0));
+  }
+  if (period === "annual" || period === "per_year") {
+    return new Date(Date.UTC(start.getUTCFullYear(), 11, 31));
+  }
+  if (period === "biweekly") {
+    return addUtcDays(start, 13);
+  }
+  return start;
+}
+
+export function timeOffWaitingPeriodError(opts: {
+  hireDate: string | null | undefined;
+  waitingPeriodDays: number | null | undefined;
+  startDate: string;
+}): string | null {
+  const asOf = parseUtcDateOnly(opts.startDate) ?? new Date(`${opts.startDate.slice(0, 10)}T00:00:00Z`);
+  if (
+    isWaitingPeriodComplete({
+      hireDate: opts.hireDate,
+      waitingPeriodDays: opts.waitingPeriodDays,
+      asOf,
+    })
+  ) {
+    return null;
+  }
+  return "This policy is still in its waiting period";
+}
 
 function januaryFirstsAfter(asOf: Date, until: Date): Date[] {
   const start = parseUtcDateOnly(utcDateKey(asOf));
@@ -230,10 +272,16 @@ export function projectBalance(input: ProjectBalanceInput): ProjectBalanceResult
     if (!at) continue;
     events.push({ kind: "accrual", at, key });
   }
+  if (input.usageEvents && input.usageEvents.length > 0) {
+    for (const usage of input.usageEvents) {
+      if (usage.days > 0) events.push({ kind: "usage", at: usage.at, days: usage.days });
+    }
+  } else if (input.scheduledUsage && input.scheduledUsage > 0) {
+    events.push({ kind: "usage", at: input.asOf, days: input.scheduledUsage });
+  }
   events.sort((a, b) => {
     if (a.at.getTime() !== b.at.getTime()) return a.at.getTime() - b.at.getTime();
-    if (a.kind === b.kind) return 0;
-    return a.kind === "carryover" ? -1 : 1;
+    return EVENT_ORDER[a.kind] - EVENT_ORDER[b.kind];
   });
 
   let balance = input.currentBalance;
@@ -244,19 +292,27 @@ export function projectBalance(input: ProjectBalanceInput): ProjectBalanceResult
       ? 0
       : input.accrualRate;
   const amount = accrualAmount(rate, input.accrualPeriod);
+  const untilDate = parseUtcDateOnly(utcDateKey(until)) ?? until;
 
   for (const event of events) {
+    if (event.kind === "usage") {
+      balance = round2(Math.max(0, balance - event.days));
+      continue;
+    }
     if (event.kind === "carryover") {
       const applied = applyCarryover(balance, input.maxCarryover);
       forfeited = round2(forfeited + applied.forfeited);
       balance = applied.next;
       continue;
     }
+    const periodEnd = periodEndDate(input.accrualPeriod || "", event.key);
+    const eligibilityAsOf =
+      periodEnd && periodEnd.getTime() < untilDate.getTime() ? periodEnd : untilDate;
     if (
       !isWaitingPeriodComplete({
         hireDate: input.hireDate,
         waitingPeriodDays: input.waitingPeriodDays,
-        asOf: event.at,
+        asOf: eligibilityAsOf,
       })
     ) {
       continue;
@@ -267,8 +323,7 @@ export function projectBalance(input: ProjectBalanceInput): ProjectBalanceResult
     balance = round2(next);
   }
 
-  const usage = input.scheduledUsage && input.scheduledUsage > 0 ? input.scheduledUsage : 0;
-  const projected = round2(Math.max(0, balance - usage));
+  const projected = round2(Math.max(0, balance));
 
   return {
     projected,

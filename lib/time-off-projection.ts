@@ -7,7 +7,6 @@ import {
   timeOffRequests,
 } from "@/lib/db/schema";
 import {
-  pendingDaysOverlapping,
   projectBalance,
   type ProjectBalanceResult,
 } from "@/lib/time-off-policy-math";
@@ -110,6 +109,18 @@ export function projectLoadedBalance(
     maxBalance: balance.maxBalance,
     waitingPeriodDays: balance.waitingPeriodDays,
     hireDate: balance.hireDate,
-    scheduledUsage: pendingDaysOverlapping(balance.pendingRequests, asOf, until),
+    usageEvents: balance.pendingRequests
+      .filter((request) => !request.status || request.status === "pending")
+      .filter((request) => {
+        const start = request.startDate.slice(0, 10);
+        const end = request.endDate.slice(0, 10);
+        const from = asOf.toISOString().slice(0, 10);
+        const to = until.toISOString().slice(0, 10);
+        return end >= from && start <= to;
+      })
+      .map((request) => ({
+        at: new Date(`${request.startDate.slice(0, 10)}T00:00:00Z`),
+        days: parseFloat(request.daysRequested) || 0,
+      })),
   });
 }

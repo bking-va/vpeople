@@ -19,7 +19,10 @@ export async function assignPolicyToLocation(opts: {
   actorId: number;
 }) {
   const [policy] = await db
-    .select({ id: timeOffPolicies.id })
+    .select({
+      id: timeOffPolicies.id,
+      employeeGroupId: timeOffPolicies.employeeGroupId,
+    })
     .from(timeOffPolicies)
     .where(eq(timeOffPolicies.id, opts.policyId))
     .limit(1);
@@ -27,7 +30,7 @@ export async function assignPolicyToLocation(opts: {
     return { ok: false as const, status: 404, error: "Policy not found" };
   }
 
-  const groupId = opts.employeeGroupId;
+  const groupId = opts.employeeGroupId ?? policy.employeeGroupId ?? null;
 
   const existing = await db
     .select({ id: timeOffPolicyAssignments.id })

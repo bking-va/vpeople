@@ -5,6 +5,7 @@ import {
   applyCarryover,
   projectBalance,
   pendingDaysOverlapping,
+  timeOffWaitingPeriodError,
 } from "@/lib/time-off-policy-math";
 import {
   employeeIdsNeedingBalances,
@@ -79,6 +80,16 @@ describe("accrual periods for projection", () => {
         new Date("2028-01-02T12:00:00Z")
       )
     ).toEqual(["2027", "2028"]);
+  });
+
+  test("biweekly projection includes a fortnight that starts on the until date", () => {
+    expect(
+      upcomingAccrualPeriodKeys(
+        "biweekly",
+        new Date("2026-01-06T00:00:00Z"),
+        new Date("2026-01-12T00:00:00Z")
+      )
+    ).toEqual(["2026-F02"]);
   });
 
   test("empty or none period yields no accrual keys", () => {
@@ -198,6 +209,40 @@ describe("projectBalance", () => {
     expect(result.projected).toBe(13);
   });
 
+  test("credits a period when waiting period ends inside it", () => {
+    const result = projectBalance({
+      currentBalance: 0,
+      asOf: new Date("2026-03-15T00:00:00Z"),
+      until: new Date("2026-04-15T00:00:00Z"),
+      accrualRate: 1,
+      accrualPeriod: "monthly",
+      maxCarryover: null,
+      maxBalance: null,
+      waitingPeriodDays: 90,
+      hireDate: "2026-01-15",
+    });
+    expect(result.eligible).toBe(true);
+    expect(result.accrued).toBe(1);
+    expect(result.projected).toBe(1);
+  });
+
+  test("applies pending usage before January carryover", () => {
+    const result = projectBalance({
+      currentBalance: 12,
+      asOf: new Date("2026-12-15T00:00:00Z"),
+      until: new Date("2027-01-02T00:00:00Z"),
+      accrualRate: null,
+      accrualPeriod: "none",
+      maxCarryover: 5,
+      maxBalance: null,
+      waitingPeriodDays: null,
+      hireDate: "2020-01-01",
+      usageEvents: [{ at: new Date("2026-12-20T00:00:00Z"), days: 8 }],
+    });
+    expect(result.forfeited).toBe(0);
+    expect(result.projected).toBe(4);
+  });
+
   test("subtracts scheduled usage from the projected balance", () => {
     const result = projectBalance({
       currentBalance: 10,
@@ -298,6 +343,25 @@ describe("pending usage and assignment reuse", () => {
       1, 2,
     ]);
     expect(scopeWhosOutRows(rows, "all")).toHaveLength(3);
+  });
+});
+
+describe("waiting period on every request entrypoint", () => {
+  test("blocks requests that start before eligibility", () => {
+    expect(
+      timeOffWaitingPeriodError({
+        hireDate: "2026-01-01",
+        waitingPeriodDays: 90,
+        startDate: "2026-03-01",
+      })
+    ).toBe("This policy is still in its waiting period");
+    expect(
+      timeOffWaitingPeriodError({
+        hireDate: "2026-01-01",
+        waitingPeriodDays: 90,
+        startDate: "2026-04-01",
+      })
+    ).toBeNull();
   });
 });
 
